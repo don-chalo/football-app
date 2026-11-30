@@ -30,7 +30,7 @@ Marcador SHALL be the sum of eventos (`gol` + `penal` + rival `autogol`); shooto
 - **THEN** the system returns 422.
 
 ### Requirement: Player stats with filters
-`GET /estadisticas/jugadores` SHALL return per-jugador PJ, PG, PE, PP (team result in matches where the jugador was present, counting whichever equipo he played for), goles (gol+penal), autogoles, convocados, ausentes, % inasistencia (ausentes/convocados), jugados; filters SHALL be `liga_ids`, `desde/hasta` (same year rules), optional `equipo_id`, optional `partido_id`; all endpoints SHALL be public.
+`GET /estadisticas/jugadores` SHALL return per-jugador PJ, PG, PE, PP (team result in matches where the jugador was present, counting whichever equipo he played for), goles (gol+penal), autogoles, convocados, ausentes, % inasistencia (ausentes/convocados); filters SHALL be `liga_ids`, `desde/hasta` (same year rules), optional `equipo_id`, optional `partido_id`; all endpoints SHALL be public.
 
 #### Scenario: Player across two winning teams
 - **WHEN** a jugador played (present) in 2 partidos for 2 different winning equipos and equipo filter is blank

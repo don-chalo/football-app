@@ -10,7 +10,7 @@ No existe un sistema para gestionar ligas barriales de futbol: hoy el fixture, l
 - Catalogos globales de Equipos y Jugadores (solo `id + nombre` UNIQUE case-insensitive), con creacion bulk de jugadores.
 - CRUD de Partidos 100% manual: `liga, local, visita, fecha, estado, fase libre, llave copa vinculada, penales minimo`. Estado `programado -> en_juego -> finalizado`, sin volver a `programado`; correccion en `finalizado` via edicion de eventos.
 - Convocatorias por partido (`jugador + equipo + convocado|ausente`, default `convocado`=presente) y eventos extensibles (`jugador + equipo + tipo gol|autogol|penal` + `minuto` nullable + `metadata` JSON para futuro: asistencias, tarjetas).
-- Estadisticas 100% calculadas (nunca almacenadas), solo sobre partidos `finalizados`: tabla equipos, estadisticas por jugador (PJ/PG/PE/PP, goles, autogoles, convocados, ausentes, % inasistencia, jugados), historial entre dos equipos. Filtros por ligas/copas + rango fechas (default ano en curso, max 1 ano); filtro equipo opcional para jugador; Pts siempre (3/1/0) aunque no haya campeon.
+- Estadisticas 100% calculadas (nunca almacenadas), solo sobre partidos `finalizados`: tabla equipos, estadisticas por jugador (PJ/PG/PE/PP, goles, autogoles, convocados, ausentes, % inasistencia), historial entre dos equipos. Filtros por ligas/copas + rango fechas (default ano en curso, max 1 ano); filtro equipo opcional para jugador; Pts siempre (3/1/0) aunque no haya campeon.
 - Reglas de negocio: gol solo de convocado-presente; autogol suma GF al rival + GC propio + stat autogoles; penal-en-juego cuenta (marcador + goleador); tanda de penales no cuenta, solo define ganador/clasificado; mismo jugador no puede estar en dos equipos del mismo partido; local != visita.
 
 ## Capabilities

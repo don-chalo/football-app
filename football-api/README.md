@@ -65,7 +65,7 @@ npm run dev            # o npm run build && npm start
 | GET/POST | `/partidos/:id/eventos` | GET público / POST admin de partidos (solo sus ligas) | `{jugadorId, equipoId, tipo: gol\|autogol\|penal, minuto?, metadata?}`; solo en `en_juego` (correccion en `finalizado`), solo convocados presentes |
 | PATCH/DELETE | `/eventos/:id` | admin de partidos (solo sus ligas) | correccion |
 | GET | `/estadisticas/equipos?liga_ids=&desde=&hasta=` | público | PJ/PG/PE/PP/GF/GC/Dif/Pts (3/1/0), orden Pts/Dif/GF |
-| GET | `/estadisticas/jugadores?...&equipo_id=&partido_id=` | público | PJ/PG/PE/PP, goles, autogoles, convocados, ausentes, %inasistencia, jugados |
+| GET | `/estadisticas/jugadores?...&equipo_id=&partido_id=` | público | PJ/PG/PE/PP, goles, autogoles, convocados, ausentes, %inasistencia |
 | GET | `/estadisticas/enfrentamientos?equipo_a=&equipo_b=&...` | público | PJ, ganA, emp, ganB, GF, lista partidos |
 
 ## Ejemplos (contra seed)

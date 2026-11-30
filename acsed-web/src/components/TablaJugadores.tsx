@@ -119,7 +119,7 @@ export function TablaJugadores({ filas }: { filas: FilaJugador[] }): JSX.Element
                     <span className="md:hidden font-bold border px-1 rounded mr-1 whitespace-nowrap">%GF {num(f.pctGf)}</span>
                     <span className="md:hidden font-bold border px-1 rounded mr-1 whitespace-nowrap">%GC {num(f.pctGc)}</span>
                     <span className="font-bold border px-1 rounded mr-1 whitespace-nowrap">Prom. goles {num(f.promedioGoles)}</span>
-                    <span className="font-bold border px-1 rounded mr-1 whitespace-nowrap">Racha goles {f.rachaGoles}</span>
+                    <span className="font-bold border px-1 rounded mr-1 whitespace-nowrap">Racha partidos anotando {f.rachaGoles}</span>
                     <span className="font-bold border px-1 rounded mr-1 whitespace-nowrap">AG {f.autogoles}</span>
                     <span className="font-bold border px-1 rounded mr-1 whitespace-nowrap">TA {f.amarillas}</span>
                     <span className="font-bold border px-1 rounded mr-1 whitespace-nowrap">TR {f.rojas}</span>

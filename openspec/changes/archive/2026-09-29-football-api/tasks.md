@@ -31,7 +31,7 @@
 ## 5. Estadisticas
 
 - [x] 5.1 Implementar `GET /estadisticas/equipos` como funciones puras + capa query (PJ/PG/PE/PP/GF/GC/Dif/Pts, solo finalizados, filtros liga_ids + desde/hasta default ano curso max 1 ano, orden Pts/Dif/GF) y verificar tabla + rango >1ano 422 + tests de orden y agregacion
-- [x] 5.2 Implementar `GET /estadisticas/jugadores` puro (PJ/PG/PE/PP por equipo jugado, goles, autogoles, convocados, ausentes, %inasistencia, jugados; filtros ligas+fechas+equipo opcional+partido opcional) y verificar caso 2 partidos/2 equipos ganadores => PJ=2 PG=2 + %inasistencia + tests parametrizados
+- [x] 5.2 Implementar `GET /estadisticas/jugadores` puro (PJ/PG/PE/PP por equipo jugado, goles, autogoles, convocados, ausentes, %inasistencia; filtros ligas+fechas+equipo opcional+partido opcional) y verificar caso 2 partidos/2 equipos ganadores => PJ=2 PG=2 + %inasistencia + tests parametrizados
 - [x] 5.3 Implementar `GET /estadisticas/enfrentamientos` (PJ, ganA, emp, ganB, GF, lista partidos) y verificar historial entre dos equipos + tests
 
 ## 6. Cierre

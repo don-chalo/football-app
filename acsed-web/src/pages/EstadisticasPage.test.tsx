@@ -7,11 +7,11 @@ import type { FilaJugador } from "../api/types";
 
 const juan: FilaJugador = {
   jugadorId: "j1", nombre: "Juan", pj: 3, pg: 2, pe: 0, pp: 1,
-  goles: 4, autogoles: 0, amarillas: 1, rojas: 0, convocados: 3, ausentes: 0, inasistencia: 0, jugados: 3, promedioGoles: null, pctGf: null, pctGc: null, mvp: 0, rachaGoles: 0, racha: [],
+  goles: 4, autogoles: 0, amarillas: 1, rojas: 0, convocados: 3, ausentes: 0, inasistencia: 0, promedioGoles: null, pctGf: null, pctGc: null, mvp: 0, rachaGoles: 0, racha: [],
 };
 const pedro: FilaJugador = {
   jugadorId: "j2", nombre: "Pedro", pj: 3, pg: 1, pe: 1, pp: 1,
-  goles: 1, autogoles: 0, amarillas: 0, rojas: 1, convocados: 3, ausentes: 0, inasistencia: 0, jugados: 3, promedioGoles: null, pctGf: null, pctGc: null, mvp: 0, rachaGoles: 0, racha: [],
+  goles: 1, autogoles: 0, amarillas: 0, rojas: 1, convocados: 3, ausentes: 0, inasistencia: 0, promedioGoles: null, pctGf: null, pctGc: null, mvp: 0, rachaGoles: 0, racha: [],
 };
 
 function mockFetch() {

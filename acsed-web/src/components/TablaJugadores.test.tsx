@@ -7,7 +7,7 @@ import type { FilaJugador } from "../api/types";
 const fila: FilaJugador = {
   jugadorId: "j1", nombre: "Juan", pj: 3, pg: 2, pe: 0, pp: 1,
   goles: 4, autogoles: 0, amarillas: 1, rojas: 0,
-  convocados: 3, ausentes: 0, inasistencia: 0, jugados: 3, promedioGoles: null, pctGf: null, pctGc: null, mvp: 0, rachaGoles: 0, racha: [],
+  convocados: 3, ausentes: 0, inasistencia: 0, promedioGoles: null, pctGf: null, pctGc: null, mvp: 0, rachaGoles: 0, racha: [],
 };
 
 describe("TablaJugadores responsive", () => {

@@ -50,7 +50,7 @@ export const LEYENDA_JUGADORES: EntradaLeyenda[] = [
   { sigla: "Prom. goles", nombre: "Promedio de goles por partido", descripcion: "Goles por partido jugado.", formula: "Goles / PJ" },
   { sigla: "%GF", nombre: "Promedio de goles a favor", descripcion: "Goles a favor de su equipo por partido jugado.", formula: "GF del equipo / PJ" },
   { sigla: "%GC", nombre: "Promedio de goles en contra", descripcion: "Goles en contra de su equipo por partido jugado.", formula: "GC del equipo / PJ" },
-  { sigla: "Racha goles", nombre: "Partidos consecutivos anotando", descripcion: "Partidos seguidos con al menos 1 gol, desde el más reciente. Los autogoles no cuentan." },
+  { sigla: "Racha partidos anotando", nombre: "Partidos consecutivos anotando", descripcion: "Partidos seguidos con al menos 1 gol, desde el más reciente. Los autogoles no cuentan." },
   { sigla: "AG", nombre: "Autogoles", descripcion: "Autogoles del jugador." },
   { sigla: "TA / TR", nombre: "Tarjetas amarillas / rojas", descripcion: "Tarjetas recibidas." },
   { sigla: "Conv", nombre: "Convocado", descripcion: "Partidos en que fue convocado." },

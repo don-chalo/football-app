@@ -15,7 +15,6 @@ export interface FilaJugador {
   convocados: number;
   ausentes: number;
   inasistencia: number;
-  jugados: number;
   promedioGoles: number | null;
   pctGf: number | null;
   pctGc: number | null;
@@ -61,7 +60,6 @@ export function buildJugadores(
         convocados: 0,
         ausentes: 0,
         inasistencia: 0,
-        jugados: 0,
         promedioGoles: null,
         pctGf: null,
         pctGc: null,
@@ -84,7 +82,6 @@ export function buildJugadores(
     const p = partidosPorId.get(c.partidoId);
     if (!p) continue;
     f.pj += 1;
-    f.jugados += 1;
     const { gf, gc } = golesFavorContra(p.eventos, c.equipoId, p.localId, p.visitaId);
     const r = resultadoEquipo(gf, gc);
     if (r === "PG") f.pg += 1;

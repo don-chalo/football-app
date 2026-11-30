@@ -116,7 +116,6 @@ export interface FilaJugador {
   convocados: number;
   ausentes: number;
   inasistencia: number;
-  jugados: number;
   promedioGoles: number | null;
   pctGf: number | null;
   pctGc: number | null;
