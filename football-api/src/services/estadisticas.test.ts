@@ -61,6 +61,38 @@ describe("estadisticas service", () => {
     expect(f).toMatchObject({ pj: 2, pg: 2, pe: 0, pp: 0, goles: 2, inasistencia: 0 });
   });
 
+  it("jugadores: lista de ids devuelve fila en ceros para quien no tiene convocatorias, sin duplicados", async () => {
+    const { ligas, equipos, jugadores, partidos, conv, evs, svc } = setup();
+    const liga = await ligas.create({ nombre: "L", formato: "liga" });
+    const a = await equipos.create("A");
+    const b = await equipos.create("B");
+    const j = await jugadores.create("Juan");
+    const k = await jugadores.create("Kevin");
+    const p1 = await partidos.create({ ligaId: liga.id, localId: a.id, visitaId: b.id, fecha: new Date("2026-02-01") });
+    await conv.create({ partidoId: p1.id, jugadorId: j.id, equipoId: a.id, estado: "convocado" });
+    await evs.create({ partidoId: p1.id, jugadorId: j.id, equipoId: a.id, tipo: "gol", minuto: null });
+    await partidos.update(p1.id, { estado: "finalizado" });
+    const filas = await svc.jugadores({ desde: "2026-01-01", hasta: "2026-12-31", jugadorIds: [k.id, j.id, k.id] });
+    expect(filas).toHaveLength(2);
+    expect(filas[0]).toMatchObject({ jugadorId: j.id, pj: 1, goles: 1, nombre: "Juan" });
+    expect(filas[1]).toMatchObject({ jugadorId: k.id, pj: 0, convocados: 0, goles: 0, promedioGoles: null, racha: [], nombre: "Kevin" });
+  });
+
+  it("jugadores: ids combinados con liga filtran la interseccion", async () => {
+    const { ligas, equipos, jugadores, partidos, conv, svc } = setup();
+    const l1 = await ligas.create({ nombre: "L1", formato: "liga" });
+    const l2 = await ligas.create({ nombre: "L2", formato: "liga" });
+    const a = await equipos.create("A");
+    const b = await equipos.create("B");
+    const j = await jugadores.create("Juan");
+    const p = await partidos.create({ ligaId: l2.id, localId: a.id, visitaId: b.id, fecha: new Date("2026-02-01") });
+    await conv.create({ partidoId: p.id, jugadorId: j.id, equipoId: a.id, estado: "convocado" });
+    await partidos.update(p.id, { estado: "finalizado" });
+    const filas = await svc.jugadores({ desde: "2026-01-01", hasta: "2026-12-31", ligaIds: [l1.id], jugadorIds: [j.id] });
+    expect(filas).toHaveLength(1);
+    expect(filas[0]).toMatchObject({ jugadorId: j.id, pj: 0, convocados: 0 });
+  });
+
   it("enfrentamientos A vs B", async () => {
     const { ligas, equipos, partidos, svc } = setup();
     const liga = await ligas.create({ nombre: "L", formato: "liga" });

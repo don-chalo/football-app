@@ -23,6 +23,35 @@ export interface FilaJugador {
   racha: LetraResultado[];
 }
 
+/** Fila con todos los contadores en cero (jugador sin convocatorias en el filtro). */
+export function filaVacia(jugadorId: string): FilaJugador {
+  return {
+    jugadorId,
+    pj: 0,
+    pg: 0,
+    pe: 0,
+    pp: 0,
+    goles: 0,
+    autogoles: 0,
+    amarillas: 0,
+    rojas: 0,
+    convocados: 0,
+    ausentes: 0,
+    inasistencia: 0,
+    promedioGoles: null,
+    pctGf: null,
+    pctGc: null,
+    mvp: 0,
+    rachaGoles: 0,
+    racha: [],
+  };
+}
+
+/** Orden por defecto: goles desc, pj desc, jugadorId asc. */
+export function compararJugadores(a: FilaJugador, b: FilaJugador): number {
+  return b.goles - a.goles || b.pj - a.pj || (a.jugadorId < b.jugadorId ? -1 : 1);
+}
+
 interface ParticipacionJugador {
   partidoId: string;
   fecha: Date;
@@ -47,26 +76,7 @@ export function buildJugadores(
   const fila = (jugadorId: string): FilaJugador => {
     let f = map.get(jugadorId);
     if (!f) {
-      f = {
-        jugadorId,
-        pj: 0,
-        pg: 0,
-        pe: 0,
-        pp: 0,
-        goles: 0,
-        autogoles: 0,
-        amarillas: 0,
-        rojas: 0,
-        convocados: 0,
-        ausentes: 0,
-        inasistencia: 0,
-        promedioGoles: null,
-        pctGf: null,
-        pctGc: null,
-        mvp: 0,
-        rachaGoles: 0,
-        racha: [],
-      };
+      f = filaVacia(jugadorId);
       map.set(jugadorId, f);
     }
     return f;
@@ -114,9 +124,7 @@ export function buildJugadores(
     f.racha = ultimos(parts).map((x) => letraResultado(x.resultado));
     f.rachaGoles = rachaConsecutiva(parts);
   }
-  const filas = [...map.values()];
-  filas.sort((a, b) => b.goles - a.goles || b.pj - a.pj || (a.jugadorId < b.jugadorId ? -1 : 1));
-  return filas;
+  return [...map.values()].sort(compararJugadores);
 }
 
 /** Partidos consecutivos con al menos 1 gol, desde el mas reciente. Cualquier partido sin gol corta la racha. */

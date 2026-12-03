@@ -65,7 +65,7 @@ npm run dev            # o npm run build && npm start
 | GET/POST | `/partidos/:id/eventos` | GET público / POST admin de partidos (solo sus ligas) | `{jugadorId, equipoId, tipo: gol\|autogol\|penal, minuto?, metadata?}`; solo en `en_juego` (correccion en `finalizado`), solo convocados presentes |
 | PATCH/DELETE | `/eventos/:id` | admin de partidos (solo sus ligas) | correccion |
 | GET | `/estadisticas/equipos?liga_ids=&desde=&hasta=` | público | PJ/PG/PE/PP/GF/GC/Dif/Pts (3/1/0), orden Pts/Dif/GF |
-| GET | `/estadisticas/jugadores?...&equipo_id=&partido_id=` | público | PJ/PG/PE/PP, goles, autogoles, convocados, ausentes, %inasistencia |
+| POST | `/estadisticas/jugadores` | público | body `{ids?, ligaIds?, desde?, hasta?, equipoId?, partidoId?}` (todos opcionales; `ids` máx. 100 ObjectId, `ligaIds` ObjectId). PJ/PG/PE/PP, goles, autogoles, convocados, ausentes, %inasistencia. Con `ids`, devuelve una fila por id (en ceros si no tiene convocatorias) |
 | GET | `/estadisticas/enfrentamientos?equipo_a=&equipo_b=&...` | público | PJ, ganA, emp, ganB, GF, lista partidos |
 
 ## Ejemplos (contra seed)
@@ -77,7 +77,7 @@ curl localhost:3000/ligas
 curl -X POST localhost:3000/ligas -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
   -d '{"nombre":"Copa Verano","formato":"copa","idaVuelta":true}'
 curl 'localhost:3000/estadisticas/equipos'
-curl 'localhost:3000/estadisticas/jugadores'
+curl -X POST localhost:3000/estadisticas/jugadores -H 'Content-Type: application/json' -d '{}'
 ```
 
 > Nota: con `jq` el token se extrae así: `TOKEN=$(curl -s -X POST ... | jq -r .token)`. El login devuelve además `misLigas` (ligas asignadas al admin) y el detalle de partido incluye `createdBy {userId, username}` en liga, convocatorias y eventos.

@@ -141,12 +141,14 @@ describe("servicios de dominio", () => {
     await s.estadisticas.porJugadores({ desde: "2026-01-01", hasta: "2026-12-31" });
     await s.estadisticas.porLigaEquipos("l1");
     await s.estadisticas.porLigaJugadores("l1");
+    await s.estadisticas.porJugadoresFiltrados({ jugadorIds: ["j1", "j2"], ligaIds: ["l1"] });
     await s.estadisticas.enfrentamiento("a", "b");
     expect(llamadas).toEqual([
       { metodo: "GET", path: "/estadisticas/equipos?desde=2026-01-01&hasta=2026-12-31" },
-      { metodo: "GET", path: "/estadisticas/jugadores?desde=2026-01-01&hasta=2026-12-31" },
+      { metodo: "POST", path: "/estadisticas/jugadores", body: { ids: [], desde: "2026-01-01", hasta: "2026-12-31" } },
       { metodo: "GET", path: "/estadisticas/equipos?liga_ids=l1" },
-      { metodo: "GET", path: "/estadisticas/jugadores?liga_ids=l1" },
+      { metodo: "POST", path: "/estadisticas/jugadores", body: { ids: [], ligaIds: ["l1"] } },
+      { metodo: "POST", path: "/estadisticas/jugadores", body: { ids: ["j1", "j2"], ligaIds: ["l1"] } },
       { metodo: "GET", path: "/estadisticas/enfrentamientos?equipo_a=a&equipo_b=b" },
     ]);
   });

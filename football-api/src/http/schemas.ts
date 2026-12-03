@@ -62,3 +62,12 @@ export const eventoSchema = z.object({
 export const eventoPatchSchema = eventoSchema.partial();
 
 export const mvpSchema = z.object({ jugadorId: objectId.nullable() });
+
+export const estadisticasJugadoresSchema = z.object({
+  ids: z.array(objectId).max(100, "Maximo 100 ids").default([]),
+  ligaIds: z.array(objectId).max(100, "Maximo 100 ligas").optional(),
+  desde: z.string().optional(),
+  hasta: z.string().optional(),
+  equipoId: objectId.optional(),
+  partidoId: objectId.optional(),
+});

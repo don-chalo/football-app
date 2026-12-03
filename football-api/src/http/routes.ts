@@ -13,7 +13,7 @@ import {
   requireLigaAccess,
   type ScopeDeps,
 } from "./middleware/scope";
-import { idsBuscarSchema, estadoSchema, pausaSchema, eventoPatchSchema, eventoSchema, convocatoriaBodySchema, convocatoriaPatchSchema, ligaPatchSchema, ligaSchema, loginSchema, nombreSchema, objectId, partidoCreateSchema, partidoPatchSchema, userCreateSchema, userPatchSchema, mvpSchema } from "./schemas";
+import { idsBuscarSchema, estadoSchema, pausaSchema, eventoPatchSchema, eventoSchema, convocatoriaBodySchema, convocatoriaPatchSchema, ligaPatchSchema, ligaSchema, loginSchema, nombreSchema, objectId, partidoCreateSchema, partidoPatchSchema, userCreateSchema, userPatchSchema, mvpSchema, estadisticasJugadoresSchema } from "./schemas";
 import type { Services } from "./services";
 import type { Actor, Role } from "../repositories/types";
 
@@ -284,17 +284,15 @@ export function buildRouter(s: Services, deps: RouterDeps): Router {
     const q = z.object({ liga_ids: z.string().optional(), desde: z.string().optional(), hasta: z.string().optional() }).parse(req.query);
     res.json(await s.estadisticas.equipos({ ligaIds: q.liga_ids?.split(","), desde: q.desde, hasta: q.hasta }));
   }));
-  r.get("/estadisticas/jugadores", asyncHandler(async (req, res) => {
-    const q = z.object({
-      liga_ids: z.string().optional(), desde: z.string().optional(), hasta: z.string().optional(),
-      equipo_id: z.string().optional(), partido_id: z.string().optional(),
-    }).parse(req.query);
+  r.post("/estadisticas/jugadores", asyncHandler(async (req, res) => {
+    const body = estadisticasJugadoresSchema.parse(req.body);
     res.json(await s.estadisticas.jugadores({
-      ligaIds: q.liga_ids?.split(","),
-      desde: q.desde,
-      hasta: q.hasta,
-      equipoId: q.equipo_id ? parseId(q.equipo_id) : undefined,
-      partidoId: q.partido_id ? parseId(q.partido_id) : undefined,
+      jugadorIds: body.ids.length > 0 ? body.ids : undefined,
+      ligaIds: body.ligaIds,
+      desde: body.desde,
+      hasta: body.hasta,
+      equipoId: body.equipoId,
+      partidoId: body.partidoId,
     }));
   }));
   r.get("/estadisticas/enfrentamientos", asyncHandler(async (req, res) => {

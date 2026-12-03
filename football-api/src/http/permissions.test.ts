@@ -106,7 +106,7 @@ describe("matriz de permisos + flujo barrial", () => {
     expect(tabla).toHaveLength(2);
     expect(tabla[0]).toMatchObject({ pts: 1, pe: 1 });
 
-    const goleadores = (await request(app).get("/estadisticas/jugadores").expect(200)).body as Array<{ goles: number }>;
+    const goleadores = (await request(app).post("/estadisticas/jugadores").send({}).expect(200)).body as Array<{ goles: number }>;
     expect(goleadores.reduce((n, g) => n + g.goles, 0)).toBe(2);
 
     const hist = (await request(app).get(`/estadisticas/enfrentamientos?equipo_a=${a.id}&equipo_b=${b.id}`).expect(200)).body as { pj: number; emp: number };

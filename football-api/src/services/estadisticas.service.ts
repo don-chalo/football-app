@@ -1,6 +1,6 @@
 import { buildHistorial } from "../domain/enfrentamientos";
 import { resolveRango } from "../domain/filtros";
-import { buildJugadores } from "../domain/jugadores";
+import { buildJugadores, compararJugadores, filaVacia } from "../domain/jugadores";
 import { buildTabla } from "../domain/tabla";
 import { unprocessable } from "../http/errors";
 import type { MongooseEquiposRepo, MongooseJugadoresRepo } from "../repositories/catalogos.repository";
@@ -62,7 +62,7 @@ export function createEstadisticasService(d: Deps) {
       return tabla.map((t) => ({ ...t, nombre: nombres.get(t.equipoId) ?? t.equipoId }));
     },
 
-    async jugadores(f: FiltrosBase & { equipoId?: string; partidoId?: string }) {
+    async jugadores(f: FiltrosBase & { equipoId?: string; partidoId?: string; jugadorIds?: string[] }) {
       const base = await baseFiltrada(d, f, f.partidoId);
       const ids = base.map((p) => p.id);
       const [evs, convs] = await Promise.all([
@@ -77,7 +77,13 @@ export function createEstadisticasService(d: Deps) {
       }
       const partidos: PartidoBase[] = base.map((p) => ({ ...p, eventos: porPartido.get(p.id) ?? [] }));
       const convFiltradas = f.equipoId ? convs.filter((c) => c.equipoId === f.equipoId) : convs;
-      const filas = buildJugadores(partidos, convFiltradas);
+      let filas = buildJugadores(partidos, convFiltradas);
+      if (f.jugadorIds) {
+        // Lista explicita: una fila por id pedido (en cero si no tiene convocatorias).
+        const pedidos = [...new Set(f.jugadorIds)];
+        const porId = new Map(filas.map((x) => [x.jugadorId, x]));
+        filas = pedidos.map((id) => porId.get(id) ?? filaVacia(id)).sort(compararJugadores);
+      }
       const nombres = new Map((await d.jugadores.list()).map((j) => [j.id, j.nombre]));
       return filas.map((r) => ({ ...r, nombre: nombres.get(r.jugadorId) ?? r.jugadorId }));
     },

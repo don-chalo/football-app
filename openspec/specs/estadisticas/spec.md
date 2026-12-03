@@ -32,7 +32,7 @@ Marcador SHALL be the sum of eventos (`gol` + `penal` + rival `autogol`); shooto
 - **THEN** the system returns 422.
 
 ### Requirement: Player stats with filters
-`GET /estadisticas/jugadores` SHALL return per-jugador PJ, PG, PE, PP (team result in matches where the jugador was present, counting whichever equipo he played for), goles (gol+penal), autogoles, convocados, ausentes, % inasistencia (ausentes/convocados); filters SHALL be `liga_ids`, `desde/hasta` (same year rules), optional `equipo_id`, optional `partido_id`; all endpoints SHALL be public.
+`POST /estadisticas/jugadores` SHALL return per-jugador PJ, PG, PE, PP (team result in matches where the jugador was present, counting whichever equipo he played for), goles (gol+penal), autogoles, convocados, ausentes, % inasistencia (ausentes/convocados). The body SHALL accept optional `ids` (jugador ObjectIds, max 100), `ligaIds` (ObjectIds, validated), `desde/hasta` (same year rules), `equipoId` and `partidoId`; all fields optional. All filters SHALL combine by intersection. When `ids` is non-empty, the response SHALL contain exactly one row per distinct requested id, with all counters at zero when the jugador has no convocatorias in the filtered scope. Invalid ids SHALL return 422. All endpoints SHALL be public.
 
 #### Scenario: Player across two winning teams
 - **WHEN** a jugador played (present) in 2 partidos for 2 different winning equipos and equipo filter is blank
@@ -41,6 +41,14 @@ Marcador SHALL be the sum of eventos (`gol` + `penal` + rival `autogol`); shooto
 #### Scenario: Inasistencia percentage
 - **WHEN** a jugador was convocado 10 times with 2 ausentes
 - **THEN** the system returns convocados=10 ausentes=2 %inasistencia=20.
+
+#### Scenario: Requested id without convocatorias
+- **WHEN** the body contains `ids` of a jugador with no convocatorias in the range
+- **THEN** the system returns a row for that jugador with all counters at zero.
+
+#### Scenario: Invalid liga id
+- **WHEN** `ligaIds` contains a value that is not a 24-hex ObjectId
+- **THEN** the system returns 422.
 
 ### Requirement: Head-to-head history
 `GET /estadisticas/enfrentamientos?equipo_a=X&equipo_b=Y&...` SHALL return PJ, wins A, draws, wins B, GF each, plus the partido list, honoring the same date/liga filters.
