@@ -97,6 +97,30 @@ describe("convocatoria unificada", () => {
   });
 });
 
+describe("penales colapsable en gestion", () => {
+  beforeEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("card Penales se colapsa y expande al tocar su cabecera, igual que Cronologia", async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal("fetch", mockFetch());
+    renderPage();
+
+    const boton = await screen.findByRole("button", { name: /Penales \(definición\)/ });
+    expect(screen.getByLabelText("Penales local")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Guardar penales" })).toBeInTheDocument();
+
+    await user.click(boton);
+    expect(screen.queryByLabelText("Penales local")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Guardar penales" })).not.toBeInTheDocument();
+
+    await user.click(boton);
+    expect(screen.getByLabelText("Penales local")).toBeInTheDocument();
+    vi.unstubAllGlobals();
+  });
+});
+
 describe("cronometro en gestion", () => {
   beforeEach(() => {
     vi.unstubAllGlobals();

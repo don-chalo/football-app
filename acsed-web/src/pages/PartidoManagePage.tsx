@@ -1,4 +1,6 @@
 import { useState, type FormEvent, type JSX } from "react";
+import { Collapsible, Content, Trigger } from "@radix-ui/react-collapsible";
+import { ChevronDownIcon, ChevronUpIcon } from "@radix-ui/react-icons";
 import { useParams } from "react-router-dom";
 import { mensajeError } from "../api/client";
 import { services } from "../api/services";
@@ -15,6 +17,7 @@ import { formatoFechaCorta } from "../utils/fecha";
 
 export function PartidoManagePage(): JSX.Element {
   const { id = "" } = useParams();
+  const [abiertaPenales, setAbiertaPenales] = useState(false);
   const detalle = usePolling(() => services.partidos.detalle(id), 15_000);
   const jugadores = useNombresJugadoresPartido(detalle.data);
   const equipos = useNombresEquiposPartido(detalle.data);
@@ -86,14 +89,26 @@ export function PartidoManagePage(): JSX.Element {
       </Card>
 
       <Card>
-        <h2 className="font-bold mb-2">Penales (definición)</h2>
-        <PenalesForm
-          partidoId={p.id}
-          localId={p.localId}
-          visitaId={p.visitaId}
-          nombreEquipo={(eid) => mapaEquipos.get(eid) ?? eid}
-          onCambio={detalle.refresh}
-        />
+        <Collapsible open={abiertaPenales} onOpenChange={setAbiertaPenales}>
+          <Trigger asChild>
+            <button
+              type="button"
+              className="flex min-h-11 w-full items-center justify-between font-bold"
+            >
+              <span>Penales (definición)</span>
+              {abiertaPenales ? <ChevronUpIcon className="w-5 h-5" /> : <ChevronDownIcon className="w-5 h-5" />}
+            </button>
+          </Trigger>
+          <Content>
+            <PenalesForm
+              partidoId={p.id}
+              localId={p.localId}
+              visitaId={p.visitaId}
+              nombreEquipo={(eid) => mapaEquipos.get(eid) ?? eid}
+              onCambio={detalle.refresh}
+            />
+          </Content>
+        </Collapsible>
       </Card>
     </div>
   );
