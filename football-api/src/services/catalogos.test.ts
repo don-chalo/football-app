@@ -41,6 +41,40 @@ describe("jugadores bulk", () => {
   });
 });
 
+describe("jugadores update (HU-POS-01)", () => {
+  it("guarda nombre y posiciones con evaluación; sin posiciones en el jugador heredado devuelve arreglo vacío", async () => {
+    const repo = new FakeJugadores() as unknown as MongooseJugadoresRepo;
+    const svc = createJugadoresService(repo);
+    const j = await svc.create("Juan");
+    expect(j.posiciones).toEqual([]);
+    const updated = await svc.update(j.id, { nombre: "Juan Carlos", posiciones: [{ posicion: "delantero", evaluacion: 7 }, { posicion: "defensa", evaluacion: 8 }] });
+    expect(updated.nombre).toBe("Juan Carlos");
+    expect(updated.posiciones).toEqual([{ posicion: "delantero", evaluacion: 7 }, { posicion: "defensa", evaluacion: 8 }]);
+  });
+  it("rechaza sin posiciones, sin evaluación, decimal, fuera de rango y duplicadas", async () => {
+    const repo = new FakeJugadores() as unknown as MongooseJugadoresRepo;
+    const svc = createJugadoresService(repo);
+    const j = await svc.create("Juan");
+    await expect(svc.update(j.id, { nombre: "Juan", posiciones: [] })).rejects.toMatchObject({ status: 400 });
+    await expect(svc.update(j.id, { nombre: "Juan", posiciones: [{ posicion: "defensa", evaluacion: 7.5 }] })).rejects.toMatchObject({ status: 400 });
+    await expect(svc.update(j.id, { nombre: "Juan", posiciones: [{ posicion: "defensa", evaluacion: 0 }] })).rejects.toMatchObject({ status: 400 });
+    await expect(svc.update(j.id, { nombre: "Juan", posiciones: [{ posicion: "defensa", evaluacion: 11 }] })).rejects.toMatchObject({ status: 400 });
+    await expect(svc.update(j.id, { nombre: "Juan", posiciones: [{ posicion: "defensa", evaluacion: 7 }, { posicion: "defensa", evaluacion: 5 }] })).rejects.toMatchObject({ status: 400 });
+    await expect(svc.update(j.id, { nombre: "Juan", posiciones: [{ posicion: "portero" as never, evaluacion: 7 }] })).rejects.toMatchObject({ status: 400 });
+  });
+  it("nombre duplicado (case-insensitive) sigue dando 409 y PATCH sin posiciones conserva las existentes", async () => {
+    const repo = new FakeJugadores() as unknown as MongooseJugadoresRepo;
+    const svc = createJugadoresService(repo);
+    const j = await svc.create("Juan");
+    await svc.create("Pedro");
+    await expect(svc.update(j.id, { nombre: "pedro", posiciones: [{ posicion: "arquero", evaluacion: 9 }] })).rejects.toMatchObject({ status: 409 });
+    const withPos = await svc.update(j.id, { nombre: "Juan", posiciones: [{ posicion: "arquero", evaluacion: 9 }] });
+    const renamed = await svc.update(j.id, { nombre: "Juan P." });
+    expect(renamed.posiciones).toEqual(withPos.posiciones);
+    await expect(svc.update(j.id, { nombre: "" })).rejects.toMatchObject({ status: 400 });
+  });
+});
+
 describe("buscar por ids", () => {
   it("jugadores: devuelve solo los pedidos, sin duplicados, ordenados por nombre", async () => {
     const repo = new FakeJugadores() as unknown as MongooseJugadoresRepo;

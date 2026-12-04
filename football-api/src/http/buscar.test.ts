@@ -31,7 +31,7 @@ describe("POST /jugadores/buscar y /equipos/buscar", () => {
     const a = await ctx.jugadores.create("Ana");
     await ctx.jugadores.create("Otro");
     const r = await request(ctx.app).post("/jugadores/buscar").send({ ids: [a.id, ID_INEXISTENTE] }).expect(200);
-    expect(r.body).toEqual([{ id: a.id, nombre: "Ana" }]);
+    expect(r.body).toEqual([{ id: a.id, nombre: "Ana", posiciones: [] }]);
   });
 
   it("equipos: devuelve {id,nombre} de los ids pedidos", async () => {

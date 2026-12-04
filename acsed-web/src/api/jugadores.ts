@@ -1,5 +1,5 @@
 import type { HttpClient } from "./http";
-import type { BulkResult, Jugador } from "./types";
+import type { BulkResult, Jugador, PosicionJugador } from "./types";
 
 export interface JugadoresService {
   listar: () => Promise<Jugador[]>;
@@ -7,6 +7,7 @@ export interface JugadoresService {
   crear: (nombre: string) => Promise<Jugador>;
   crearVarios: (nombres: string[]) => Promise<BulkResult>;
   borrar: (id: string) => Promise<void>;
+  actualizar: (id: string, data: { nombre: string; posiciones: PosicionJugador[] }) => Promise<Jugador>;
 }
 
 export function createJugadoresService(http: HttpClient): JugadoresService {
@@ -16,5 +17,6 @@ export function createJugadoresService(http: HttpClient): JugadoresService {
     crear: (nombre) => http.post<Jugador>("/jugadores", { nombre }),
     crearVarios: (nombres) => http.post<BulkResult>("/jugadores/bulk", { nombres }),
     borrar: (id) => http.del(`/jugadores/${id}`),
+    actualizar: (id, data) => http.put<Jugador>(`/jugadores/${id}`, data),
   };
 }

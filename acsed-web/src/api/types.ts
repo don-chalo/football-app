@@ -34,9 +34,25 @@ export interface Equipo {
   nombre: string;
 }
 
+export type Posicion = "arquero" | "defensa" | "mediocampista" | "delantero";
+
+export interface PosicionJugador {
+  posicion: Posicion;
+  evaluacion: number;
+}
+
+/** Posiciones (HU-POS-01) en orden de visualización: Delantero, Mediocampista, Defensa, Arquero. */
+export const POSICIONES: Array<{ posicion: Posicion; nombre: string; abreviatura: string }> = [
+  { posicion: "delantero", nombre: "Delantero", abreviatura: "DEL" },
+  { posicion: "mediocampista", nombre: "Mediocampista", abreviatura: "MC" },
+  { posicion: "defensa", nombre: "Defensa", abreviatura: "DEF" },
+  { posicion: "arquero", nombre: "Arquero", abreviatura: "ARQ" },
+];
+
 export interface Jugador {
   id: string;
   nombre: string;
+  posiciones: PosicionJugador[];
 }
 
 export interface Convocatoria {

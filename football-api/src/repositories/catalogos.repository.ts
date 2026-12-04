@@ -1,4 +1,5 @@
 import { uniqueKey } from "../domain/normalize";
+import type { PosicionJugador } from "../domain/types";
 import { EquipoModel } from "../models/equipo.model";
 import { JugadorModel } from "../models/jugador.model";
 import { LigaModel } from "../models/liga.model";
@@ -98,32 +99,36 @@ export class MongooseEquiposRepo {
   }
 }
 
+function mapJugador(d: { _id: unknown; nombre: string; posiciones?: PosicionJugador[] | null }): Jugador {
+  return { id: String(d._id), nombre: d.nombre, posiciones: (d.posiciones ?? []).map((p) => ({ posicion: p.posicion, evaluacion: p.evaluacion })) };
+}
+
 export class MongooseJugadoresRepo {
   async findById(id: string): Promise<Jugador | null> {
     const d = await JugadorModel.findById(id).lean();
-    return d ? mapNombrado(d) : null;
+    return d ? mapJugador(d) : null;
   }
   async findByNombre(nombre: string): Promise<Jugador | null> {
     const d = await JugadorModel.findOne({ nombreKey: uniqueKey(nombre) }).lean();
-    return d ? mapNombrado(d) : null;
+    return d ? mapJugador(d) : null;
   }
   async list(): Promise<Jugador[]> {
-    return (await JugadorModel.find().sort({ nombre: 1 }).lean()).map(mapNombrado);
+    return (await JugadorModel.find().sort({ nombre: 1 }).lean()).map(mapJugador);
   }
   async findByIds(ids: string[]): Promise<Jugador[]> {
-    return (await JugadorModel.find({ _id: { $in: ids } }).sort({ nombre: 1 }).lean()).map(mapNombrado);
+    return (await JugadorModel.find({ _id: { $in: ids } }).sort({ nombre: 1 }).lean()).map(mapJugador);
   }
   async create(nombre: string): Promise<Jugador> {
-    const d = await JugadorModel.create({ nombre: nombre.trim(), nombreKey: uniqueKey(nombre) });
-    return mapNombrado(d.toObject());
+    const d = await JugadorModel.create({ nombre: nombre.trim(), nombreKey: uniqueKey(nombre), posiciones: [] });
+    return mapJugador(d.toObject());
   }
-  async update(id: string, nombre: string): Promise<Jugador | null> {
+  async update(id: string, nombre: string, posiciones: PosicionJugador[]): Promise<Jugador | null> {
     const d = await JugadorModel.findByIdAndUpdate(
       id,
-      { nombre: nombre.trim(), nombreKey: uniqueKey(nombre) },
+      { nombre: nombre.trim(), nombreKey: uniqueKey(nombre), posiciones },
       { new: true },
     ).lean();
-    return d ? mapNombrado(d) : null;
+    return d ? mapJugador(d) : null;
   }
   async remove(id: string): Promise<boolean> {
     return (await JugadorModel.findByIdAndDelete(id).lean()) !== null;

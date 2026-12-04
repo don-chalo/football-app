@@ -1,7 +1,27 @@
 import { badRequest, conflict, notFound } from "../http/errors";
 import type { MongooseEquiposRepo, MongooseJugadoresRepo } from "../repositories/catalogos.repository";
 import { isDuplicateError } from "./users.service";
+import { POSICIONES, POSICION_NOMBRE, type Posicion, type PosicionJugador } from "../domain/types";
 import type { Equipo, Jugador } from "../repositories/types";
+
+/** Valida posiciones+evaluaciones (HU-POS-01). Devuelve la lista normalizada. */
+export function validarPosiciones(input: unknown): PosicionJugador[] {
+  if (!Array.isArray(input) || input.length === 0) throw badRequest("El jugador debe tener al menos una posición.");
+  const vistas = new Set<string>();
+  return input.map((raw) => {
+    const p = raw as { posicion?: unknown; evaluacion?: unknown } | null;
+    if (!p || typeof p.posicion !== "string" || !(POSICIONES as readonly string[]).includes(p.posicion)) throw badRequest("Posición inválida.");
+    const posicion = p.posicion as Posicion;
+    const nombrePos = POSICION_NOMBRE[posicion];
+    if (vistas.has(posicion)) throw badRequest(`Posición duplicada: ${nombrePos}.`);
+    vistas.add(posicion);
+    if (p.evaluacion === undefined || p.evaluacion === null) throw badRequest(`Debe ingresar la evaluación para la posición ${nombrePos}.`);
+    if (typeof p.evaluacion !== "number" || !Number.isInteger(p.evaluacion) || p.evaluacion < 1 || p.evaluacion > 10) {
+      throw badRequest(`La evaluación de ${nombrePos} debe ser un número entero entre 1 y 10.`);
+    }
+    return { posicion, evaluacion: p.evaluacion };
+  });
+}
 
 function nombreValido(nombre: string): string {
   const n = nombre.trim();
@@ -109,18 +129,22 @@ export function createJugadoresService(jugadores: MongooseJugadoresRepo) {
       if (!j) throw notFound("Jugador");
       return j;
     },
-    async update(id: string, nombre: string): Promise<Jugador> {
-      const n = nombreValido(nombre);
+    async update(id: string, data: { nombre?: string; posiciones?: PosicionJugador[] }): Promise<Jugador> {
       const current = await jugadores.findById(id);
       if (!current) throw notFound("Jugador");
+      const n = nombreValido(data.nombre ?? current.nombre);
+      // En cualquier llamada, el resultado debe tener al menos una posición válida.
+      const posiciones = validarPosiciones(data.posiciones ?? current.posiciones);
       const otro = await jugadores.findByNombre(n);
       if (otro && otro.id !== id) throw conflict("Nombre en uso");
       try {
-        const updated = await jugadores.update(id, n);
+        const updated = await jugadores.update(id, n, posiciones);
         if (!updated) throw notFound("Jugador");
         return updated;
       } catch (err) {
         if (isDuplicateError(err)) throw conflict("Nombre en uso");
+        // Posible HttpError de validación: no convertirlo.
+        if (err instanceof Error && "status" in err) throw err;
         throw err;
       }
     },

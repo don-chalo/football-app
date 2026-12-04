@@ -6,6 +6,22 @@ export type TipoEvento = (typeof TIPOS_EVENTO)[number];
 
 export type EstadoConvocatoria = "convocado" | "ausente";
 
+/** Posiciones de juego (HU-POS-01): lista cerrada. */
+export const POSICIONES = ["arquero", "defensa", "mediocampista", "delantero"] as const;
+export type Posicion = (typeof POSICIONES)[number];
+
+export const POSICION_NOMBRE: Record<Posicion, string> = {
+  arquero: "Arquero",
+  defensa: "Defensa",
+  mediocampista: "Mediocampista",
+  delantero: "Delantero",
+};
+
+export interface PosicionJugador {
+  posicion: Posicion;
+  evaluacion: number;
+}
+
 export interface EventoBase {
   jugadorId: string;
   equipoId: string;

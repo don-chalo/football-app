@@ -49,9 +49,9 @@ npm run dev            # o npm run build && npm start
 | GET/PUT/PATCH/DELETE | `/ligas/:id` | GET público / escritura admin de partidos (solo sus ligas) | |
 | GET/POST | `/equipos` | GET público / escritura admin de partidos | `{nombre}` único insensible a mayúsculas |
 | GET/PUT/PATCH/DELETE | `/equipos/:id` | GET público / escritura admin de partidos | |
-| GET/POST | `/jugadores` | GET público / escritura admin de partidos | `{nombre}` único insensible a mayúsculas |
+| GET/POST | `/jugadores` | GET público / escritura admin de partidos | `{nombre}` único insensible a mayúsculas; respuesta incluye `posiciones: []` |
 | POST | `/jugadores/bulk` | admin de partidos | `{nombres: [...]}` -> `{creados, errores}` parcial |
-| GET/PUT/PATCH/DELETE | `/jugadores/:id` | GET público / escritura admin de partidos | |
+| GET/PUT/PATCH/DELETE | `/jugadores/:id` | GET público / escritura admin de partidos | `PUT {nombre, posiciones: [{posicion: arquero\|defensa\|mediocampista\|delantero, evaluacion: entero 1-10}]}` (al menos una, sin duplicadas; `PATCH` admite ambos opcionales y valida el resultado) |
 | GET/POST | `/partidos[?ligaId=&estado=]` | GET público / POST admin de partidos (solo sus ligas) | `{ligaId, localId, visitaId, fecha, fase?, idaDe?}`; `estado` default `programado` |
 | GET | `/partidos/:id` | público | detalle + `marcador` calculado + convocatorias + eventos (con `createdBy`) |
 | GET | `/ligas/:id/admins` | admin de usuarios | asignaciones de la liga |

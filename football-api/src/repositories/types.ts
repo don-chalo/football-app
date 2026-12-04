@@ -1,8 +1,8 @@
 import type { Types } from "mongoose";
-import type { EstadoConvocatoria, EstadoPartido, TipoEvento } from "../domain/types";
+import type { EstadoConvocatoria, EstadoPartido, Posicion, PosicionJugador, TipoEvento } from "../domain/types";
 import type { Role } from "../http/middleware/auth";
 
-export type { EstadoConvocatoria, EstadoPartido, TipoEvento, Role };
+export type { EstadoConvocatoria, EstadoPartido, Posicion, PosicionJugador, TipoEvento, Role };
 
 export interface User {
   id: string;
@@ -39,6 +39,8 @@ export interface Equipo {
 export interface Jugador {
   id: string;
   nombre: string;
+  /** Posiciones con evaluación (HU-POS-01); vacío si el jugador no tiene ninguna. */
+  posiciones: PosicionJugador[];
 }
 
 export interface Partido {

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { TIPOS_EVENTO } from "../domain/types";
+import { POSICIONES, TIPOS_EVENTO } from "../domain/types";
 
 export const objectId = z.string().regex(/^[0-9a-fA-F]{24}$/, "Id invalido");
 export const nombre = z.string().trim().min(1, "Nombre requerido").max(120);
@@ -27,6 +27,13 @@ export const ligaSchema = z.object({
 export const ligaPatchSchema = ligaSchema.partial();
 
 export const nombreSchema = z.object({ nombre });
+
+export const posicionSchema = z.object({
+  posicion: z.enum(POSICIONES),
+  evaluacion: z.number(),
+});
+export const jugadorUpdateSchema = z.object({ nombre, posiciones: z.array(posicionSchema) });
+export const jugadorPatchSchema = z.object({ nombre: nombre.optional(), posiciones: z.array(posicionSchema).optional() });
 
 export const partidoCreateSchema = z.object({
   ligaId: objectId,

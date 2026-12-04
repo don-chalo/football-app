@@ -72,6 +72,7 @@ describe("servicios de dominio", () => {
     await s.jugadores.crearVarios(["A", "B"]);
     await s.jugadores.borrar("j1");
     await s.jugadores.buscar(["j1"]);
+    await s.jugadores.actualizar("j1", { nombre: "J2", posiciones: [{ posicion: "delantero", evaluacion: 7 }] });
     expect(llamadas).toEqual([
       { metodo: "GET", path: "/equipos" },
       { metodo: "POST", path: "/equipos", body: { nombre: "E" } },
@@ -82,6 +83,7 @@ describe("servicios de dominio", () => {
       { metodo: "POST", path: "/jugadores/bulk", body: { nombres: ["A", "B"] } },
       { metodo: "DELETE", path: "/jugadores/j1" },
       { metodo: "POST", path: "/jugadores/buscar", body: { ids: ["j1"] } },
+      { metodo: "PUT", path: "/jugadores/j1", body: { nombre: "J2", posiciones: [{ posicion: "delantero", evaluacion: 7 }] } },
     ]);
   });
 

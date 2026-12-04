@@ -50,3 +50,9 @@ Flujo habitual: `Propuesta` → `Aprobada` → `En desarrollo` → `Terminada`. 
 | ID | Historia | Estado | Archivo |
 |---|---|---|---|
 | HU-EST-01 | Nuevas estadísticas en las tablas de equipos y jugadores | Terminada | [20261122-HU-EST-01.md](20261122-HU-EST-01.md) |
+
+### POS
+
+| ID | Historia | Estado | Archivo |
+|---|---|---|---|
+| HU-POS-01 | Asociar posiciones y evaluación a jugadores en el mantenedor | En desarrollo | [20261203-HU-POS-01.md](20261203-HU-POS-01.md) |

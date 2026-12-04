@@ -121,14 +121,14 @@ export class FakeJugadores extends crud<Jugador>() {
   }
   async create(nombre: string): Promise<Jugador> {
     if (await this.findByNombre(nombre)) throw Object.assign(new Error("dup"), { code: 11000 });
-    const j: Jugador = { id: newId(), nombre };
+    const j: Jugador = { id: newId(), nombre, posiciones: [] };
     this.items.push(j);
     return dup(j);
   }
-  async update(id: string, nombre: string): Promise<Jugador | null> {
+  async update(id: string, nombre: string, posiciones: Jugador["posiciones"]): Promise<Jugador | null> {
     const i = this.items.findIndex((x) => x.id === id);
     if (i === -1) return null;
-    this.items[i] = { ...this.items[i]!, nombre, id };
+    this.items[i] = { ...this.items[i]!, nombre, posiciones: dup(posiciones), id };
     return dup(this.items[i]!);
   }
 }

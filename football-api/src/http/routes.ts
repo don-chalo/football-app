@@ -13,7 +13,7 @@ import {
   requireLigaAccess,
   type ScopeDeps,
 } from "./middleware/scope";
-import { idsBuscarSchema, estadoSchema, pausaSchema, eventoPatchSchema, eventoSchema, convocatoriaBodySchema, convocatoriaPatchSchema, ligaPatchSchema, ligaSchema, loginSchema, nombreSchema, objectId, partidoCreateSchema, partidoPatchSchema, userCreateSchema, userPatchSchema, mvpSchema, estadisticasJugadoresSchema } from "./schemas";
+import { idsBuscarSchema, estadoSchema, pausaSchema, eventoPatchSchema, eventoSchema, convocatoriaBodySchema, convocatoriaPatchSchema, jugadorPatchSchema, jugadorUpdateSchema, ligaPatchSchema, ligaSchema, loginSchema, nombreSchema, objectId, partidoCreateSchema, partidoPatchSchema, userCreateSchema, userPatchSchema, mvpSchema, estadisticasJugadoresSchema } from "./schemas";
 import type { Services } from "./services";
 import type { Actor, Role } from "../repositories/types";
 
@@ -172,16 +172,16 @@ export function buildRouter(s: Services, deps: RouterDeps): Router {
     res.json(await s.jugadores.get(parseId(idParam.parse(req.params).id)));
   }));
   r.put("/jugadores/:id", requireAdmin, asyncHandler(async (req, res) => {
-    const body = nombreSchema.parse(req.body);
-    res.json(await s.jugadores.update(parseId(idParam.parse(req.params).id), body.nombre));
+    const body = jugadorUpdateSchema.parse(req.body);
+    res.json(await s.jugadores.update(parseId(idParam.parse(req.params).id), body));
   }));
   r.patch("/jugadores/:id", requireAdmin, asyncHandler(async (req, res) => {
-    const body = nombreSchema.partial().parse(req.body);
-    if (body.nombre === undefined) {
+    const body = jugadorPatchSchema.parse(req.body);
+    if (body.nombre === undefined && body.posiciones === undefined) {
       res.status(422).json({ code: "UNPROCESSABLE", message: "Nombre requerido" });
       return;
     }
-    res.json(await s.jugadores.update(parseId(idParam.parse(req.params).id), body.nombre));
+    res.json(await s.jugadores.update(parseId(idParam.parse(req.params).id), body));
   }));
   r.delete("/jugadores/:id", requireAdmin, asyncHandler(async (req, res) => {
     await s.jugadores.remove(parseId(idParam.parse(req.params).id));
