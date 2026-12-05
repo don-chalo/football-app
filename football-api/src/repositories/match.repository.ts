@@ -48,6 +48,36 @@ export class MongooseConvocatoriasRepo {
   async remove(id: string): Promise<boolean> {
     return (await ConvocatoriaModel.findByIdAndDelete(id).lean()) !== null;
   }
+  /**
+   * Reemplaza el conjunto de convocatorias del partido: elimina las que no están en `items`,
+   * cambia de equipo las que sí (conservando su auditoría) y crea las nuevas. Se aplica en un
+   * único bulkWrite ordenado. Las validaciones se hacen antes en el servicio.
+   */
+  async reemplazarPorPartido(
+    partidoId: string,
+    items: Array<{ jugadorId: string; equipoId: string }>,
+    createdBy: CreatedBy | null,
+  ): Promise<Convocatoria[]> {
+    const actuales = await ConvocatoriaModel.find({ partidoId }).lean();
+    const porJugador = new Map(actuales.map((d) => [String(d.jugadorId), d]));
+    const deseados = new Set(items.map((i) => i.jugadorId));
+    const ops: Parameters<typeof ConvocatoriaModel.bulkWrite>[0] = [];
+    for (const d of actuales) {
+      if (!deseados.has(String(d.jugadorId))) ops.push({ deleteOne: { filter: { _id: d._id } } });
+    }
+    for (const it of items) {
+      const previa = porJugador.get(it.jugadorId);
+      if (previa) {
+        if (String(previa.equipoId) !== it.equipoId) {
+          ops.push({ updateOne: { filter: { _id: previa._id }, update: { $set: { equipoId: it.equipoId } } } });
+        }
+      } else {
+        ops.push({ insertOne: { document: { partidoId, jugadorId: it.jugadorId, equipoId: it.equipoId, estado: "convocado", createdBy } } });
+      }
+    }
+    if (ops.length > 0) await ConvocatoriaModel.bulkWrite(ops, { ordered: true });
+    return this.listByPartido(partidoId);
+  }
 }
 
 function mapE(d: {

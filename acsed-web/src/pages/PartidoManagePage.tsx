@@ -23,7 +23,7 @@ export function PartidoManagePage(): JSX.Element {
   const equipos = useNombresEquiposPartido(detalle.data);
 
   // Mantener la pantalla activa mientras el partido esté en juego y no pausado.
-  const pantallaActiva = detalle.data?.estado === "en_juego" && !detalle.data?.pausaDesde;
+  const pantallaActiva = detalle.data?.estado === "en_juego" && !detalle.data.pausaDesde;
   useWakeLock(pantallaActiva);
 
   if (detalle.loading && !detalle.data) return <Loading />;

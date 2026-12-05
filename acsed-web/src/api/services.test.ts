@@ -137,6 +137,14 @@ describe("servicios de dominio", () => {
     ]);
   });
 
+  it("convocatorias: reemplazo completo con PUT (HU-ALN-01)", async () => {
+    const { s, llamadas } = setup();
+    await s.convocatorias.reemplazar("p1", [{ jugadorId: "j1", equipoId: "e1" }]);
+    expect(llamadas).toEqual([
+      { metodo: "PUT", path: "/partidos/p1/convocatorias", body: { convocatorias: [{ jugadorId: "j1", equipoId: "e1" }] } },
+    ]);
+  });
+
   it("estadísticas: rangos, por liga y enfrentamiento", async () => {
     const { s, llamadas } = setup();
     await s.estadisticas.porEquipos({ desde: "2026-01-01", hasta: "2026-12-31" });

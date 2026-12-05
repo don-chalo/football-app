@@ -4,6 +4,7 @@ import { services } from "../api/services";
 import type { Convocatoria, EstadoPartido, Evento, TipoEvento } from "../api/types";
 import { Button, Input, Sheet, Toast } from "./ui";
 import { Cronologia } from "./Cronologia";
+import { AlineacionAutomatica } from "./AlineacionAutomatica";
 import { MVPIndicator } from "./MVPIndicator";
 import { usePolling } from "../hooks/usePolling";
 
@@ -311,6 +312,18 @@ export function CargaVivo({ partidoId, estadoPartido, localId, visitaId, convoca
       })}
       {error ? <p className="text-red-700">{mensajeError(error)} (no se registró, reintenta)</p> : null}
 
+      {estadoPartido === "programado" ? (
+        <AlineacionAutomatica
+          partidoId={partidoId}
+          localId={localId}
+          visitaId={visitaId}
+          convocatorias={convocatorias}
+          jugadores={catalogo.data ?? []}
+          nombreEquipo={nombreEquipo}
+          onCambio={onCambio}
+        />
+      ) : null}
+
       <Cronologia
         colapsable
         abiertaInicial={estadoPartido === "finalizado"}
@@ -433,7 +446,7 @@ export function CargaVivo({ partidoId, estadoPartido, localId, visitaId, convoca
               </>
             ) : null}
             {avisoQuitar ? <p className="text-red-700">{avisoQuitar}</p> : null}
-            {hoja.modo === "agregar" && estadoPartido === "finalizado" && hoja.convocado ? (
+            {estadoPartido === "finalizado" && hoja.convocado ? (
               <div className="flex gap-2">
                 {hoja.jugadorId === mvpJugadorId ? (
                   <button

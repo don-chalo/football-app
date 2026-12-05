@@ -190,6 +190,21 @@ export class FakeConvocatorias {
     this.items.splice(i, 1);
     return true;
   }
+  async reemplazarPorPartido(
+    partidoId: string,
+    items: Array<{ jugadorId: string; equipoId: string }>,
+    createdBy: CreatedBy | null,
+  ): Promise<Convocatoria[]> {
+    const previas = this.items.filter((x) => x.partidoId === partidoId);
+    this.items = this.items.filter((x) => x.partidoId !== partidoId);
+    for (const it of items) {
+      const previa = previas.find((x) => x.jugadorId === it.jugadorId);
+      this.items.push(previa
+        ? { ...previa, equipoId: it.equipoId }
+        : { id: newId(), partidoId, jugadorId: it.jugadorId, equipoId: it.equipoId, estado: "convocado", createdBy, createdAt: new Date() });
+    }
+    return dup(this.items.filter((x) => x.partidoId === partidoId));
+  }
 }
 
 export class FakeAsignaciones {

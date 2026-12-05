@@ -1,7 +1,7 @@
 import type { ButtonHTMLAttributes, InputHTMLAttributes, JSX, ReactNode } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { mensajeError } from "../api/client";
-import { CaretLeftIcon } from "@radix-ui/react-icons";
+import { CaretLeftIcon, Cross1Icon } from "@radix-ui/react-icons";
 
 export function Button(props: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "ghost" | "danger" }): JSX.Element {
   const { variant = "primary", className = "", ...rest } = props;
@@ -108,12 +108,15 @@ export function Sheet({
   title,
   children,
   onOpenAutoFocus = (e: Event) => { e.preventDefault(); },
+  conCerrar = false,
 }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
   title: string;
   children: ReactNode;
   onOpenAutoFocus?: (e: Event) => void;
+  /** Muestra una X en la esquina superior derecha para cerrar. */
+  conCerrar?: boolean;
 }): JSX.Element {
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
@@ -124,7 +127,15 @@ export function Sheet({
           onOpenAutoFocus={onOpenAutoFocus}
           className="fixed bottom-0 left-0 right-0 z-50 mx-auto max-w-2xl bg-white rounded-t-2xl p-4 pb-8 max-h-[80vh] overflow-y-auto"
         >
-          <Dialog.Title className="font-bold text-lg mb-3">{title}</Dialog.Title>
+          {conCerrar ? (
+            <Dialog.Close
+              aria-label="Cerrar"
+              className="absolute right-2 top-2 flex h-11 w-11 items-center justify-center rounded-lg text-cancha-950/70 active:bg-cancha-950/10"
+            >
+              <Cross1Icon className="h-5 w-5" />
+            </Dialog.Close>
+          ) : null}
+          <Dialog.Title className="font-bold text-lg mb-3 pr-10">{title}</Dialog.Title>
           {children}
         </Dialog.Content>
       </Dialog.Portal>

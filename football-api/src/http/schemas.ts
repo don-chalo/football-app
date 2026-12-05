@@ -57,6 +57,12 @@ export const pausaSchema = z.object({ pausada: z.boolean() });
 export const convocatoriaSchema = z.object({ jugadorId: objectId, equipoId: objectId });
 export const convocatoriaLoteSchema = z.object({ equipoId: objectId, jugadorIds: z.array(objectId).min(1, "Al menos un jugador").max(30, "Maximo 30 jugadores por lote") });
 export const convocatoriaBodySchema = z.union([convocatoriaSchema, convocatoriaLoteSchema]);
+export const convocatoriaReemplazoSchema = z.object({
+  convocatorias: z.array(convocatoriaSchema).max(60, "Maximo 60 convocatorias").refine(
+    (lista) => new Set(lista.map((c) => c.jugadorId)).size === lista.length,
+    "Un jugador no puede aparecer dos veces",
+  ),
+});
 export const convocatoriaPatchSchema = z.object({ estado: z.enum(["convocado", "ausente"]) });
 
 export const eventoSchema = z.object({

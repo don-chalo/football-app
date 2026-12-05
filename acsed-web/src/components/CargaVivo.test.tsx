@@ -407,7 +407,7 @@ describe("CargaVivo lista unificada", () => {
         return new Response(JSON.stringify({ creados: [{ id: "c9" }, { id: "c10" }], omitidos: [] }), { status: 201 });
       }
       if (m === "GET" && u.endsWith("/jugadores")) {
-        return new Response(JSON.stringify([{ id: "j9", nombre: "Diego" }, { id: "j10", nombre: "Martin" }]), { status: 200 });
+        return new Response(JSON.stringify([{ id: "j9", nombre: "Diego", posiciones: [] }, { id: "j10", nombre: "Martin", posiciones: [] }]), { status: 200 });
       }
       if (m === "DELETE") return new Response(null, { status: 204 });
       return new Response(JSON.stringify({ id: "c1" }), { status: 200 });
@@ -780,5 +780,51 @@ describe("CargaVivo MVP", () => {
     await user.click(screen.getByText("Juan"));
     await user.click(screen.getByRole("button", { name: "Marcar MVP" }));
     expect(await screen.findByText("No se pudo guardar el MVP.")).toBeInTheDocument();
+  });
+});
+
+describe("CargaVivo alineación automática (HU-ALN-01)", () => {
+  function renderEstado(estado: "programado" | "en_juego" | "finalizado" | "suspendido") {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("[]", { status: 200 })));
+    return render(
+      <CargaVivo
+        partidoId="p"
+        estadoPartido={estado}
+        localId="e1"
+        visitaId="e2"
+        minutoAuto={null}
+        inicioEn={null}
+        finEn={null}
+        minutoFin={null}
+        mvpJugadorId={null}
+        convocatorias={conv}
+        eventos={[]}
+        nombreJugador={() => "Juan"}
+        nombreEquipo={() => "Los Pibes"}
+        onCambio={vi.fn()}
+      />,
+    );
+  }
+
+  it("muestra el link 'Alinear automáticamente' solo en partidos programados", async () => {
+    const { unmount } = renderEstado("programado");
+    expect(await screen.findByText("Alinear automáticamente")).toBeInTheDocument();
+    unmount();
+    vi.unstubAllGlobals();
+
+    for (const estado of ["en_juego", "finalizado", "suspendido"] as const) {
+      const r = renderEstado(estado);
+      await waitFor(() => { expect(screen.queryByText("Alinear automáticamente")).not.toBeInTheDocument(); });
+      r.unmount();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("el link aparece antes de la Cronología", async () => {
+    renderEstado("programado");
+    const link = await screen.findByText("Alinear automáticamente");
+    const cronologia = screen.getByRole("button", { name: /cronolog/i });
+    expect(link.compareDocumentPosition(cronologia) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    vi.unstubAllGlobals();
   });
 });

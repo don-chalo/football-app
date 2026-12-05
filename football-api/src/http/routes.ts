@@ -13,7 +13,7 @@ import {
   requireLigaAccess,
   type ScopeDeps,
 } from "./middleware/scope";
-import { idsBuscarSchema, estadoSchema, pausaSchema, eventoPatchSchema, eventoSchema, convocatoriaBodySchema, convocatoriaPatchSchema, jugadorPatchSchema, jugadorUpdateSchema, ligaPatchSchema, ligaSchema, loginSchema, nombreSchema, objectId, partidoCreateSchema, partidoPatchSchema, userCreateSchema, userPatchSchema, mvpSchema, estadisticasJugadoresSchema } from "./schemas";
+import { idsBuscarSchema, estadoSchema, pausaSchema, eventoPatchSchema, eventoSchema, convocatoriaBodySchema, convocatoriaPatchSchema, convocatoriaReemplazoSchema, jugadorPatchSchema, jugadorUpdateSchema, ligaPatchSchema, ligaSchema, loginSchema, nombreSchema, objectId, partidoCreateSchema, partidoPatchSchema, userCreateSchema, userPatchSchema, mvpSchema, estadisticasJugadoresSchema } from "./schemas";
 import type { Services } from "./services";
 import type { Actor, Role } from "../repositories/types";
 
@@ -240,6 +240,15 @@ export function buildRouter(s: Services, deps: RouterDeps): Router {
     } else {
       res.status(201).json(await s.convocatorias.convocar(pid, parseId(body.jugadorId), parseId(body.equipoId), soloActor(req)));
     }
+  }));
+  r.put("/partidos/:partidoId/convocatorias", ...scope(ligaFromPartidoParam(deps)), conActor, asyncHandler(async (req, res) => {
+    const body = convocatoriaReemplazoSchema.parse(req.body);
+    const pid = parseId(partidoParam.parse(req.params).partidoId);
+    res.json(await s.convocatorias.reemplazar(
+      pid,
+      body.convocatorias.map((c) => ({ jugadorId: parseId(c.jugadorId), equipoId: parseId(c.equipoId) })),
+      soloActor(req),
+    ));
   }));
   r.patch("/convocatorias/:id", ...scope(ligaFromConvocatoria(deps)), asyncHandler(async (req, res) => {
     const body = convocatoriaPatchSchema.parse(req.body);

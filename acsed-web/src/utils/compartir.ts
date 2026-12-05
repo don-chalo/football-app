@@ -57,13 +57,13 @@ function cuerpoFinalizado(detalle: PartidoDetalle, jugadores: Map<string, string
     (jugadores.get(aId) ?? "?").localeCompare(jugadores.get(bId) ?? "?"),
   );
   if (amarillasOrdenadas.length > 0) {
-    lineasTarjetas.push(`TA: ${amarillasOrdenadas.map(([id, n]) => `${jugadores.get(id) ?? "?"} ${n}`).join(", ")}`);
+    lineasTarjetas.push(`TA: ${amarillasOrdenadas.map(([id, n]) => `${jugadores.get(id) ?? "?"} ${String(n)}`).join(", ")}`);
   }
   const rojasOrdenadas = [...rojasPorJugador.entries()].sort(([aId], [bId]) =>
     (jugadores.get(aId) ?? "?").localeCompare(jugadores.get(bId) ?? "?"),
   );
   if (rojasOrdenadas.length > 0) {
-    lineasTarjetas.push(`TR: ${rojasOrdenadas.map(([id, n]) => `${jugadores.get(id) ?? "?"} ${n}`).join(", ")}`);
+    lineasTarjetas.push(`TR: ${rojasOrdenadas.map(([id, n]) => `${jugadores.get(id) ?? "?"} ${String(n)}`).join(", ")}`);
   }
   if (lineasTarjetas.length > 0) {
     lineas.push("", ...lineasTarjetas);

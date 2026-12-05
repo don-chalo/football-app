@@ -45,7 +45,7 @@ function mockFetch(estado: string = "programado") {
       );
     }
     if ((u.endsWith("/jugadores") || u.endsWith("/jugadores/buscar"))) {
-      return new Response(JSON.stringify([{ id: "j1", nombre: "Juan" }]), { status: 200 });
+      return new Response(JSON.stringify([{ id: "j1", nombre: "Juan", posiciones: [] }]), { status: 200 });
     }
     if (u.endsWith("/ligas/l1")) {
       return new Response(
@@ -108,15 +108,16 @@ describe("penales colapsable en gestion", () => {
     renderPage();
 
     const boton = await screen.findByRole("button", { name: /Penales \(definición\)/ });
-    expect(screen.getByLabelText("Penales local")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Guardar penales" })).toBeInTheDocument();
 
-    await user.click(boton);
     expect(screen.queryByLabelText("Penales local")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Guardar penales" })).not.toBeInTheDocument();
 
     await user.click(boton);
     expect(screen.getByLabelText("Penales local")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Guardar penales" })).toBeInTheDocument();
+
+    await user.click(boton);
+    expect(screen.queryByLabelText("Penales local")).not.toBeInTheDocument();
     vi.unstubAllGlobals();
   });
 });
@@ -143,7 +144,7 @@ describe("cronometro en gestion", () => {
         return new Response(JSON.stringify([{ id: "e1", nombre: "Alfa" }, { id: "e2", nombre: "Beta" }]), { status: 200 });
       }
       if ((u.endsWith("/jugadores") || u.endsWith("/jugadores/buscar"))) {
-        return new Response(JSON.stringify([{ id: "j1", nombre: "Juan" }]), { status: 200 });
+        return new Response(JSON.stringify([{ id: "j1", nombre: "Juan", posiciones: [] }]), { status: 200 });
       }
       return new Response("[]", { status: 200 });
     });
@@ -158,7 +159,7 @@ describe("cronometro en gestion", () => {
         return new Response(JSON.stringify([{ id: "e1", nombre: "Alfa" }, { id: "e2", nombre: "Beta" }]), { status: 200 });
       }
       if ((u.endsWith("/jugadores") || u.endsWith("/jugadores/buscar"))) {
-        return new Response(JSON.stringify([{ id: "j1", nombre: "Juan" }]), { status: 200 });
+        return new Response(JSON.stringify([{ id: "j1", nombre: "Juan", posiciones: [] }]), { status: 200 });
       }
       return new Response("[]", { status: 200 });
     });
@@ -231,7 +232,7 @@ describe("finalizar con confirmacion", () => {
         return new Response(JSON.stringify([{ id: "e1", nombre: "Alfa" }, { id: "e2", nombre: "Beta" }]), { status: 200 });
       }
       if ((u.endsWith("/jugadores") || u.endsWith("/jugadores/buscar"))) {
-        return new Response(JSON.stringify([{ id: "j1", nombre: "Juan" }]), { status: 200 });
+        return new Response(JSON.stringify([{ id: "j1", nombre: "Juan", posiciones: [] }]), { status: 200 });
       }
       return new Response(JSON.stringify({ id: "p1" }), { status: 200 });
     });
@@ -283,7 +284,7 @@ describe("compartir por WhatsApp en gestión", () => {
         return new Response(JSON.stringify([{ id: "e1", nombre: "Alfa" }, { id: "e2", nombre: "Beta" }]), { status: 200 });
       }
       if ((u.endsWith("/jugadores") || u.endsWith("/jugadores/buscar"))) {
-        return new Response(JSON.stringify([{ id: "j1", nombre: "Juan" }]), { status: 200 });
+        return new Response(JSON.stringify([{ id: "j1", nombre: "Juan", posiciones: [] }]), { status: 200 });
       }
       if (u.endsWith("/ligas/l1")) {
         return new Response(

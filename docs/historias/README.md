@@ -55,4 +55,10 @@ Flujo habitual: `Propuesta` → `Aprobada` → `En desarrollo` → `Terminada`. 
 
 | ID | Historia | Estado | Archivo |
 |---|---|---|---|
-| HU-POS-01 | Asociar posiciones y evaluación a jugadores en el mantenedor | En desarrollo | [20261203-HU-POS-01.md](20261203-HU-POS-01.md) |
+| HU-POS-01 | Asociar posiciones y evaluación a jugadores en el mantenedor | Terminada | [20261203-HU-POS-01.md](20261203-HU-POS-01.md) |
+
+### ALN
+
+| ID | Historia | Estado | Archivo |
+|---|---|---|---|
+| HU-ALN-01 | Alinear automáticamente los equipos en partidos programados | Terminada | [20261204-HU-ALN-01.md](20261204-HU-ALN-01.md) |

@@ -61,6 +61,7 @@ npm run dev            # o npm run build && npm start
 | PATCH | `/partidos/:id/estado` | admin de partidos (solo sus ligas) | `{estado}`: `programado->en_juego->finalizado`, nunca a `programado` |
 | DELETE | `/partidos/:id` | admin de partidos (solo sus ligas) | |
 | GET/POST | `/partidos/:id/convocatorias` | GET público / POST admin de partidos (solo sus ligas) | `{jugadorId, equipoId}` default `convocado`; un jugador, un equipo |
+| PUT | `/partidos/:partidoId/convocatorias` | admin de partidos (solo sus ligas) | `{convocatorias: [{jugadorId, equipoId}]}` reemplazo total y atómico (valida antes de escribir); solo partidos `programado`; 200 con la lista resultante |
 | PATCH/DELETE | `/convocatorias/:id` | admin de partidos (solo sus ligas) | `{estado: convocado\|ausente}` |
 | GET/POST | `/partidos/:id/eventos` | GET público / POST admin de partidos (solo sus ligas) | `{jugadorId, equipoId, tipo: gol\|autogol\|penal, minuto?, metadata?}`; solo en `en_juego` (correccion en `finalizado`), solo convocados presentes |
 | PATCH/DELETE | `/eventos/:id` | admin de partidos (solo sus ligas) | correccion |

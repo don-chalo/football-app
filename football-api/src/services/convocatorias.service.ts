@@ -72,6 +72,37 @@ export function createConvocatoriasService(d: Deps) {
       return { creados, omitidos };
     },
 
+    /**
+     * Reemplazo total de la convocatoria del partido. Todas las validaciones se hacen antes de
+     * escribir: si alguna falla, no se modifica nada.
+     */
+    async reemplazar(partidoId: string, items: Array<{ jugadorId: string; equipoId: string }>, actor?: Actor): Promise<Convocatoria[]> {
+      const p = await d.partidos.findById(partidoId);
+      if (!p) throw notFound("Partido");
+      if (p.estado !== "programado") {
+        throw unprocessable("Solo se puede alinear un partido programado");
+      }
+      const jugadoresVistos = new Set<string>();
+      for (const it of items) {
+        if (it.equipoId !== p.localId && it.equipoId !== p.visitaId) {
+          throw unprocessable("El equipo debe ser local o visita del partido");
+        }
+        if (jugadoresVistos.has(it.jugadorId)) {
+          throw unprocessable("El jugador aparece más de una vez en la alineación (un jugador, un equipo)");
+        }
+        jugadoresVistos.add(it.jugadorId);
+      }
+      for (const it of items) {
+        const jug = await d.jugadores.findById(it.jugadorId);
+        if (!jug) throw notFound("Jugador");
+      }
+      return d.convocatorias.reemplazarPorPartido(
+        partidoId,
+        items,
+        actor ? { userId: actor.userId, username: actor.username } : null,
+      );
+    },
+
     async marcar(id: string, estado: Convocatoria["estado"]): Promise<Convocatoria> {
       const c = await d.convocatorias.findById(id);
       if (!c) throw notFound("Convocatoria");

@@ -1,16 +1,25 @@
-import { useEffect, useRef, type RefObject } from "react";
+import { useEffect, useRef } from "react";
 
 /**
  * Mantiene la pantalla activa mientras `enabled` sea true.
  * Degradación graceful: si el navegador no soporta Wake Lock API
  * (iOS, Firefox, contexto inseguro) o el request es denegado, falla silencioso.
  */
+/** Libera el sentinel sin propagar errores (la API puede no existir o fallar). */
+function soltar(sentinel: WakeLockSentinel | null | undefined): void {
+  try {
+    void Promise.resolve(sentinel?.release()).catch(() => { /* sin efecto */ });
+  } catch {
+    /* sin efecto */
+  }
+}
+
 export function useWakeLock(enabled: boolean): void {
   const sentinelRef = useRef<WakeLockSentinel | null>(null);
 
   useEffect(() => {
     if (!enabled) {
-      try { sentinelRef.current?.release(); } catch {}
+      soltar(sentinelRef.current);
       sentinelRef.current = null;
       return;
     }
@@ -35,7 +44,7 @@ export function useWakeLock(enabled: boolean): void {
       if (document.visibilityState === "hidden") {
         sentinelRef.current?.release().catch(() => {});
         sentinelRef.current = null;
-      } else if (document.visibilityState === "visible" && enabled) {
+      } else {
         navigator.wakeLock
           .request("screen")
           .then((sentinel) => {
@@ -48,7 +57,7 @@ export function useWakeLock(enabled: boolean): void {
     document.addEventListener("visibilitychange", onVisibilityChange);
     return () => {
       document.removeEventListener("visibilitychange", onVisibilityChange);
-      try { sentinelRef.current?.release(); } catch {}
+      soltar(sentinelRef.current);
       sentinelRef.current = null;
     };
   }, [enabled]);
