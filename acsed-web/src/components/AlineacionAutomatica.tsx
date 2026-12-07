@@ -5,6 +5,10 @@ import type { Convocatoria, Jugador } from "../api/types";
 import { POSICIONES } from "../api/types";
 import { AlineacionError, generarAlineacion, MIN_JUGADORES_TOTAL, ORDEN_LINEAS, type Alineacion, type LadoAlineacion } from "../utils/alineacion";
 import { Badge, Button, Input, Sheet } from "./ui";
+import { EditIcon } from "./icons/EditIcon";
+import { ReloadIcon } from "./icons/ReloadIcon";
+import { SaveIcon } from "./icons/SaveIcon";
+import { SpinnerIcon } from "./icons/SpinnerIcon";
 
 const ETIQUETA_LINEA: Record<(typeof ORDEN_LINEAS)[number], string> = {
   arquero: "Arquero",
@@ -193,32 +197,47 @@ export function AlineacionAutomatica({ partidoId, localId, visitaId, convocatori
                 {avisoSinPosiciones(convocadosSinPosiciones)} Quedarán fuera de la convocatoria al guardar.
               </p>
             ) : null}
-            {[
-              { id: localId, lado: alineacion.lados[0] },
-              { id: visitaId, lado: alineacion.lados[1] },
-            ].map(({ id, lado }) => (
-              <section key={id} className="flex flex-col gap-2">
-                <h3 className="font-bold">{nombreEquipo(id)}: {String(lado.suma)} pts</h3>
-                {ORDEN_LINEAS.map((linea) => (
-                  <div key={linea} className="flex flex-col gap-1">
-                    <p className="text-xs uppercase text-stone-500 text-center">{ETIQUETA_LINEA[linea]}</p>
-                    <div className="flex flex-wrap gap-2 justify-center">
-                      {lado.lineas[linea].map((u) => (
-                        <Badge key={u.jugadorId}>{`${u.nombre} · ${abreviatura(u.posicion)} ${String(u.evaluacion)}`}</Badge>
-                      ))}
+            <h3 className="font-bold text-center">{nombreEquipo(localId)}: {String(alineacion.lados[0].suma)} pts</h3>
+            <div className="relative flex flex-col gap-4 rounded-lg bg-emerald-700 p-4 text-white overflow-hidden">
+              {/* Líneas de cancha: borde, medio campo y círculo central */}
+              <div aria-hidden="true" className="pointer-events-none absolute inset-2 border-2 border-white/40 rounded-sm" />
+              <div aria-hidden="true" className="pointer-events-none absolute left-2 right-2 top-1/2 h-0.5 -translate-y-1/2 bg-white/40" />
+              <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 size-24 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white/40" />
+              {/* Área grande (penal) y área chica (meta) del arco superior y del inferior */}
+              <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-2 h-[16%] w-[60%] -translate-x-1/2 border-2 border-t-0 border-white/40" />
+              <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-2 h-[6%] w-[30%] -translate-x-1/2 border-2 border-t-0 border-white/40" />
+              <div aria-hidden="true" className="pointer-events-none absolute bottom-2 left-1/2 h-[16%] w-[60%] -translate-x-1/2 border-2 border-b-0 border-white/40" />
+              <div aria-hidden="true" className="pointer-events-none absolute bottom-2 left-1/2 h-[6%] w-[30%] -translate-x-1/2 border-2 border-b-0 border-white/40" />
+              {[
+                { id: localId, lado: alineacion.lados[0] },
+                { id: visitaId, lado: alineacion.lados[1] },
+              ].map(({ id, lado }, index) => (
+                <section key={id} className="relative flex flex-col gap-2">
+                  {(index === 1 ? [...ORDEN_LINEAS].reverse() : ORDEN_LINEAS).map((linea) => (
+                    <div key={linea} className="flex flex-col gap-1">
+                      <p className="text-xs uppercase text-white/80 text-center">{ETIQUETA_LINEA[linea]}</p>
+                      <div className="flex flex-wrap gap-2 justify-center">
+                        {lado.lineas[linea].map((u) => (
+                          <Badge key={u.jugadorId} tono="marcador">{`${u.nombre} · ${abreviatura(u.posicion)} ${String(u.evaluacion)}`}</Badge>
+                        ))}
+                      </div>
                     </div>
-                  </div>
-                ))}
-              </section>
-            ))}
+                  ))}
+                </section>
+              ))}
+            </div>
+            <h3 className="font-bold text-center">{nombreEquipo(visitaId)}: {String(alineacion.lados[1].suma)} pts</h3>
             {error ? <p className="text-red-700">{error}</p> : null}
             {errorGuardar ? <p className="text-red-700">{mensajeError(errorGuardar)}</p> : null}
             <div className="flex gap-2">
-              <Button variant="ghost" className="flex-1 border border-cancha-600" disabled={guardando} onClick={() => { setErrorGuardar(null); generar(candidatos, alineacion.firma); }}>
-                Nueva alineación
+              <Button variant="ghost" className="flex-1 border border-cancha-600" disabled={guardando} aria-label="Cambiar jugadores" title="Cambiar jugadores" onClick={() => {setErrorGuardar(null);setPaso("seleccion");}}>
+                <EditIcon />
               </Button>
-              <Button className="flex-1" disabled={guardando} onClick={() => void guardar()}>
-                {guardando ? "Guardando..." : "Guardar"}
+              <Button variant="ghost" className="flex-1 border border-cancha-600" disabled={guardando} aria-label="Nueva alineación" title="Nueva alineación" onClick={() => { setErrorGuardar(null); generar(candidatos, alineacion.firma); }}>
+                <ReloadIcon />
+              </Button>
+              <Button className="flex-1" disabled={guardando} aria-label="Guardar" aria-busy={guardando} title={guardando ? "Guardando..." : "Guardar"} onClick={() => void guardar()}>
+                {guardando ? <SpinnerIcon /> : <SaveIcon />}
               </Button>
             </div>
           </div>
