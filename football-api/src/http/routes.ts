@@ -267,7 +267,7 @@ export function buildRouter(s: Services, deps: RouterDeps): Router {
     const body = eventoSchema.parse(req.body);
     const pid = parseId(partidoParam.parse(req.params).partidoId);
     res.status(201).json(await s.eventos.registrar(pid, {
-      jugadorId: parseId(body.jugadorId),
+      jugadorId: body.jugadorId ? parseId(body.jugadorId) : null,
       equipoId: parseId(body.equipoId),
       tipo: body.tipo,
       minuto: body.minuto ?? null,
@@ -279,7 +279,7 @@ export function buildRouter(s: Services, deps: RouterDeps): Router {
     const { jugadorId, equipoId, ...rest } = raw;
     res.json(await s.eventos.actualizar(parseId(idParam.parse(req.params).id), {
       ...rest,
-      ...(jugadorId !== undefined ? { jugadorId: parseId(jugadorId) } : {}),
+      ...(jugadorId !== undefined ? { jugadorId: jugadorId ? parseId(jugadorId) : null } : {}),
       ...(equipoId !== undefined ? { equipoId: parseId(equipoId) } : {}),
     }));
   }));

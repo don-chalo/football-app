@@ -111,15 +111,43 @@ describe("convocatoria en detalle", () => {
   });
 
   it("muestra estados vacíos por partido y por equipo", async () => {
-    vi.stubGlobal("fetch", mockFetch(detalle([])));
+    vi.stubGlobal("fetch", mockFetch({ ...detalle([]), estado: "programado" }));
     renderDetalle();
     expect(await screen.findByText("Sin convocatoria cargada.")).toBeInTheDocument();
     vi.unstubAllGlobals();
+    cleanup();
+
+    // En juego sin convocatorias: ambos equipos son solo marcador.
+    vi.stubGlobal("fetch", mockFetch(detalle([])));
+    renderDetalle();
+    expect(await screen.findAllByText("Sin convocatoria — solo marcador.")).toHaveLength(2);
+    vi.unstubAllGlobals();
+    cleanup();
 
     vi.stubGlobal("fetch", mockFetch(detalle([convocatoria("c1", "j1", "e1", "convocado")])));
     renderDetalle();
     expect(await screen.findByText("Juan")).toBeInTheDocument();
-    expect(screen.getByText("Sin jugadores.")).toBeInTheDocument();
+    // Visita sin convocatorias con el partido en juego: solo marcador (HU-SMR-01).
+    expect(screen.getByText("Sin convocatoria — solo marcador.")).toBeInTheDocument();
+    vi.unstubAllGlobals();
+  });
+
+  it("equipo solo marcador: sin filas de goleadores sin autor y cronología con el equipo", async () => {
+    const det: PartidoDetalle = {
+      ...detalle([convocatoria("c1", "j1", "e1", "convocado")]),
+      marcador: { local: 1, visita: 0 },
+      eventos: [
+        { id: "ev1", partidoId: "p1", jugadorId: null, equipoId: "e2", tipo: "gol", minuto: 45, createdBy: null, createdAt: null },
+        { id: "ev2", partidoId: "p1", jugadorId: "j1", equipoId: "e1", tipo: "gol", minuto: 10, createdBy: null, createdAt: null },
+      ],
+    };
+    vi.stubGlobal("fetch", mockFetch(det));
+    renderDetalle();
+    expect(await screen.findByText("Goleadores")).toBeInTheDocument();
+    // El gol sin jugador no genera fila de goleador: solo la del jugador con autor.
+    expect(screen.getAllByText("1 gol(es)")).toHaveLength(1);
+    // La cronología muestra el gol de equipo como "45' Beta — Gol".
+    expect(screen.getByLabelText("Gol de Beta")).toBeInTheDocument();
     vi.unstubAllGlobals();
   });
 });

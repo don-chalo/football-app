@@ -223,3 +223,20 @@ describe("textoCompartir", () => {
     expect(textoCompartir(d, nombres, ORIGIN, null)).toBeNull();
   });
 });
+
+describe("compartir con eventos de solo marcador (HU-SMR-01)", () => {
+  it("un gol sin jugador no genera autor: se cuenta como 'Solo marcador' y no aparece por nombre", () => {
+    const sinJugador: Evento = { id: "sj", partidoId: "p1", jugadorId: null, equipoId: "e2", tipo: "gol", minuto: 45, createdBy: null, createdAt: null };
+    const texto = textoResultado(detalle([evento({ jugadorId: "j1", tipo: "gol", minuto: 10 }), sinJugador], false), nombres, "https://x");
+    expect(texto).toContain("- Solo marcador: 1");
+    expect(texto).toContain("Juan");
+    expect(texto).not.toContain("?");
+  });
+
+  it("tarjeta sin jugador no aparece en TA/TR", () => {
+    const sinJugador: Evento = { id: "sr", partidoId: "p1", jugadorId: null, equipoId: "e2", tipo: "roja", minuto: 60, createdBy: null, createdAt: null };
+    const texto = textoResultado(detalle([sinJugador], false), nombres, "https://x");
+    expect(texto).not.toContain("TR:");
+  });
+});
+

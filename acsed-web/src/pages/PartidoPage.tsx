@@ -10,6 +10,13 @@ import { minutoDePartido } from "../hooks/useCronometro";
 import { useNombresEquiposPartido, useNombresJugadoresPartido } from "../hooks/useNombres";
 import { usePolling } from "../hooks/usePolling";
 import { formatoFechaCorta } from "../utils/fecha";
+import { esSoloMarcador } from "../utils/soloMarcador";
+import type { Evento } from "../api/types";
+
+/** Evento con autor (jugador). Los eventos de solo marcador no generan filas de goleadores. */
+function conJugador(e: Evento): e is Evento & { jugadorId: string } {
+  return e.jugadorId !== null;
+}
 
 export function PartidoPage(): JSX.Element {
   const { id = "" } = useParams();
@@ -19,7 +26,7 @@ export function PartidoPage(): JSX.Element {
   const goleadores = _.orderBy(
     _.map(
       _.reduce(
-        data?.eventos.filter((e) => e.tipo === "gol" || e.tipo === "penal") || [],
+        data?.eventos.filter(conJugador).filter((e) => e.tipo === "gol" || e.tipo === "penal") || [],
         (result: Record<string, number>, value: { jugadorId: string }) => {
           result[value.jugadorId] = (result[value.jugadorId] || 0) + 1;
           return result;
@@ -35,7 +42,7 @@ export function PartidoPage(): JSX.Element {
   const autogoles = _.orderBy(
     _.map(
       _.reduce(
-        data?.eventos.filter((e) => e.tipo === "autogol") || [],
+        data?.eventos.filter(conJugador).filter((e) => e.tipo === "autogol") || [],
         (result: Record<string, number>, value: { jugadorId: string }) => {
           result[value.jugadorId] = (result[value.jugadorId] || 0) + 1;
           return result;
@@ -59,6 +66,8 @@ export function PartidoPage(): JSX.Element {
   const locales = data.convocatorias.filter((c) => c.equipoId === data.localId);
   const visitas = data.convocatorias.filter((c) => c.equipoId === data.visitaId);
   const minutoFin = data.finEn ? minutoDePartido(data, Date.now()) : null;
+  const soloMarcador = (equipoId: string): boolean => esSoloMarcador(data.estado, data.convocatorias, equipoId);
+  const hayEquipoSoloMarcador = soloMarcador(data.localId) || soloMarcador(data.visitaId);
 
   return (
     <div className="flex flex-col gap-2">
@@ -90,7 +99,7 @@ export function PartidoPage(): JSX.Element {
         {/* <ActorLine createdBy={data.createdBy} createdAt={data.createdAt} /> */}
       <Card className="text-neutral-800">
         <h2 className="font-bold mb-2">Convocatoria</h2>
-        {data.convocatorias.length === 0 ? (
+        {data.convocatorias.length === 0 && !hayEquipoSoloMarcador ? (
           <Empty texto="Sin convocatoria cargada." />
         ) : (
           <div className="grid grid-cols-2 gap-3">
@@ -101,7 +110,7 @@ export function PartidoPage(): JSX.Element {
               <div key={columna.equipoId} className="min-w-0">
                 <h3 className="font-bold mb-1 wrap-break-words">{mapaEquipos.get(columna.equipoId) ?? "?"}</h3>
                 {columna.jugadores.length === 0 ? (
-                  <p className="text-sm text-stone-500">Sin jugadores.</p>
+                  <p className="text-sm text-stone-500">{soloMarcador(columna.equipoId) ? "Sin convocatoria — solo marcador." : "Sin jugadores."}</p>
                 ) : (
                   <ul className="flex flex-col gap-1 text-sm">
                     {columna.jugadores.map((c) => (

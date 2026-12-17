@@ -23,7 +23,8 @@ export interface PosicionJugador {
 }
 
 export interface EventoBase {
-  jugadorId: string;
+  /** null: evento de equipo sin jugador (solo marcador, HU-SMR-01). */
+  jugadorId: string | null;
   equipoId: string;
   tipo: TipoEvento;
 }

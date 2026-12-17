@@ -2,7 +2,8 @@ import type { HttpClient } from "./http";
 import type { Evento, TipoEvento } from "./types";
 
 export interface NuevoEvento {
-  jugadorId: string;
+  /** Omitido o null: evento de equipo sin jugador (solo marcador). */
+  jugadorId?: string | null;
   equipoId: string;
   tipo: TipoEvento;
   minuto: number | null;

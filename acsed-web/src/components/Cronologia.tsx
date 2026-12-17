@@ -40,16 +40,29 @@ export function Cronologia({ eventos, nombreJugador, nombreEquipo, inicioEn, fin
         </li>
       ) : null}
       {[...eventos].reverse().map((e) => (
-        <li key={e.id} className="flex items-center justify-between gap-2 bg-white border border-stone-200 rounded-lg px-3 min-h-11" aria-label={`${etiquetaEvento(e.tipo)} de ${nombreJugador(e.jugadorId)}`}>
-          <span className="text-sm font-medium flex items-center gap-2">
-            {nombreJugador(e.jugadorId)}
-            <IconoEvento tipo={e.tipo} className="h-5 w-5" />
-            {e.tipo === "autogol" ? <span className="text-xs font-bold bg-energia-400 text-cancha-950 px-1.5 py-0.5 rounded">AG</span> : null}
-            {e.tipo === "penal" ? <span className="text-xs font-bold bg-red-600 text-white px-1.5 py-0.5 rounded">P</span> : null}
-            {e.minuto !== null ? `${String(e.minuto)}'` : ""}
-          </span>
-          <span className="text-sm text-stone-500">({nombreEquipo(e.equipoId)})</span>
-        </li>
+        e.jugadorId === null ? (
+          // HU-SMR-01: evento de equipo sin jugador (solo marcador): "45' B — Gol".
+          <li key={e.id} className="flex items-center justify-between gap-2 bg-white border border-stone-200 rounded-lg px-3 min-h-11" aria-label={`${etiquetaEvento(e.tipo)} de ${nombreEquipo(e.equipoId)}`}>
+            <span className="text-sm font-medium flex items-center gap-2">
+              {e.minuto !== null ? `${String(e.minuto)}' ` : ""}
+              {nombreEquipo(e.equipoId)} — {etiquetaEvento(e.tipo)}
+              <IconoEvento tipo={e.tipo} className="h-5 w-5" />
+              {e.tipo === "autogol" ? <span className="text-xs font-bold bg-energia-400 text-cancha-950 px-1.5 py-0.5 rounded">AG</span> : null}
+              {e.tipo === "penal" ? <span className="text-xs font-bold bg-red-600 text-white px-1.5 py-0.5 rounded">P</span> : null}
+            </span>
+          </li>
+        ) : (
+          <li key={e.id} className="flex items-center justify-between gap-2 bg-white border border-stone-200 rounded-lg px-3 min-h-11" aria-label={`${etiquetaEvento(e.tipo)} de ${nombreJugador(e.jugadorId)}`}>
+            <span className="text-sm font-medium flex items-center gap-2">
+              {nombreJugador(e.jugadorId)}
+              <IconoEvento tipo={e.tipo} className="h-5 w-5" />
+              {e.tipo === "autogol" ? <span className="text-xs font-bold bg-energia-400 text-cancha-950 px-1.5 py-0.5 rounded">AG</span> : null}
+              {e.tipo === "penal" ? <span className="text-xs font-bold bg-red-600 text-white px-1.5 py-0.5 rounded">P</span> : null}
+              {e.minuto !== null ? `${String(e.minuto)}'` : ""}
+            </span>
+            <span className="text-sm text-stone-500">({nombreEquipo(e.equipoId)})</span>
+          </li>
+        )
       ))}
       {muestraInicio ? (
         <li className="flex items-center bg-cancha-50 border border-cancha-600/20 rounded-lg px-3 min-h-11">

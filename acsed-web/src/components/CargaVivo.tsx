@@ -7,6 +7,7 @@ import { Cronologia } from "./Cronologia";
 import { AlineacionAutomatica } from "./AlineacionAutomatica";
 import { MVPIndicator } from "./MVPIndicator";
 import { usePolling } from "../hooks/usePolling";
+import { esSoloMarcador, golesDeEquipo } from "../utils/soloMarcador";
 
 const TIPOS_GOL: Array<{ tipo: TipoEvento; txt: string }> = [
   { tipo: "gol", txt: "GOL" },
@@ -52,12 +53,15 @@ interface Props {
  * Lista unica de convocatoria y carga de goles: todos los convocados
  * (presentes y ausentes) por equipo, tap en jugador -> sheet con
  * goles (segun estado), Ausente/Quitar, y alta por equipo.
+ * HU-SMR-01: un equipo sin convocatoria en partido iniciado es "solo marcador":
+ * carga eventos sin jugador desde una sheet propia.
  */
 export function CargaVivo({ partidoId, estadoPartido, localId, visitaId, convocatorias, eventos, minutoAuto, inicioEn, finEn, minutoFin, mvpJugadorId, nombreJugador, nombreEquipo, onCambio }: Props): JSX.Element {
   type Hoja =
     | { modo: "agregar"; convocatoriaId: string; jugadorId: string; equipoId: string; convocado: boolean }
     | { modo: "quitar"; jugadorId: string }
-    | { modo: "agregar-jugador"; equipoId: string };
+    | { modo: "agregar-jugador"; equipoId: string }
+    | { modo: "marcador"; equipoId: string };
   const [hoja, setHoja] = useState<Hoja | null>(null);
   const [minuto, setMinuto] = useState("");
   const [enviando, setEnviando] = useState(false);
@@ -82,6 +86,8 @@ export function CargaVivo({ partidoId, estadoPartido, localId, visitaId, convoca
   const conteos = useMemo(() => {
     const mapa = new Map<string, { goles: number; autogoles: number; penales: number; amarillas: number; rojas: number }>();
     for (const e of eventos) {
+      // Eventos de solo marcador (sin jugador) no se atribuyen a ningun jugador.
+      if (e.jugadorId === null) continue;
       const actual = mapa.get(e.jugadorId) ?? { goles: 0, autogoles: 0, penales: 0, amarillas: 0, rojas: 0 };
       if (e.tipo === "gol") actual.goles += 1;
       else if (e.tipo === "autogol") actual.autogoles += 1;
@@ -118,14 +124,15 @@ export function CargaVivo({ partidoId, estadoPartido, localId, visitaId, convoca
   }
 
   async function registrar(tipo: TipoEvento): Promise<void> {
-    if (!hoja || hoja.modo !== "agregar" || enviando) return;
+    if (!hoja || (hoja.modo !== "agregar" && hoja.modo !== "marcador") || enviando) return;
     setTipoGol(tipo);
     setEnviando(true);
     setError(null);
     try {
       const min = minutoAuto ?? (minuto.trim() === "" ? null : Number(minuto));
+      // Solo marcador: el evento se envía sin jugadorId (el backend lo acepta si el equipo no tiene convocatorias).
       const ev = await services.eventos.registrar(partidoId, {
-        jugadorId: hoja.jugadorId,
+        ...(hoja.modo === "agregar" ? { jugadorId: hoja.jugadorId } : {}),
         equipoId: hoja.equipoId,
         tipo,
         minuto: min,
@@ -235,6 +242,9 @@ export function CargaVivo({ partidoId, estadoPartido, localId, visitaId, convoca
   }
 
   const eventosJugador = hoja?.modo === "quitar" ? eventos.filter((e) => e.jugadorId === hoja.jugadorId) : [];
+  const eventosSoloMarcador = hoja?.modo === "marcador"
+    ? eventos.filter((e) => e.jugadorId === null && e.equipoId === hoja.equipoId)
+    : [];
   const disponibles = (catalogo.data ?? []).filter((j) => !convocatorias.some((c) => c.jugadorId === j.id));
   const filtroNorm = filtro.trim().toLowerCase();
   const filtrados = filtroNorm === "" ? disponibles : disponibles.filter((j) => j.nombre.toLowerCase().includes(filtroNorm));
@@ -244,15 +254,61 @@ export function CargaVivo({ partidoId, estadoPartido, localId, visitaId, convoca
       ? `Quitar gol de ${nombreJugador(hoja.jugadorId)}`
       : hoja.modo === "agregar-jugador"
         ? `${nombreEquipo(hoja.equipoId)} · Agregar`
-        : nombreJugador(hoja.jugadorId);
+        : hoja.modo === "marcador"
+          ? `${nombreEquipo(hoja.equipoId)} · Solo marcador`
+          : nombreJugador(hoja.jugadorId);
+
+  // Botones de tipo de evento + minuto: los usan la sheet de jugador y la de solo marcador.
+  function botonesEvento(): JSX.Element {
+    return (
+      <>
+        <div className="flex gap-2">
+          {TIPOS_GOL.map((t) => (
+            <Button key={t.tipo} disabled={enviando} onClick={() => void registrar(t.tipo)} className="min-h-14 flex-1 text-lg">
+              {enviando && t.tipo === tipoGol ? "Enviando..." : t.txt}
+            </Button>
+          ))}
+        </div>
+        <div className="flex gap-2">
+          {TIPOS_TARJETA.map((t) => (
+            <Button key={t.tipo} disabled={enviando} onClick={() => void registrar(t.tipo)} className="min-h-14 flex-1 text-md">
+              {enviando && t.tipo === tipoGol ? "Enviando..." : (
+                <span className="flex items-center gap-2">
+                  <span aria-hidden="true" className={`inline-block h-5 w-4 rounded-sm ${t.chip}`} />
+                  {t.txt}
+                </span>
+              )}
+            </Button>
+          ))}
+        </div>
+        {minutoAuto !== null ? (
+          <p className="text-sm text-cancha-700 font-medium">Minuto: {minutoAuto}&apos; (auto)</p>
+        ) : (
+          <Input
+            aria-label="Minuto (opcional)"
+            placeholder="Minuto (opcional)"
+            inputMode="numeric"
+            value={minuto}
+            onChange={(e) => { setMinuto(e.target.value); }}
+          />
+        )}
+      </>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-3">
       {equipos.map((equipoId) => {
         const lista = convocatorias.filter((c) => c.equipoId === equipoId);
+        const soloMarcador = esSoloMarcador(estadoPartido, convocatorias, equipoId);
         return (
           <div key={equipoId}>
-            <h3 className="font-bold mb-1">{nombreEquipo(equipoId)}</h3>
+            <h3 className="font-bold mb-1">
+              {nombreEquipo(equipoId)}
+              {soloMarcador ? (
+                <span className="font-normal text-stone-500"> · {String(golesDeEquipo(eventos, equipoId, localId, visitaId))} gol(es)</span>
+              ) : null}
+            </h3>
             <div className="flex flex-col gap-1">
               {lista.map((c) => {
                 const ausente = c.estado === "ausente";
@@ -292,7 +348,23 @@ export function CargaVivo({ partidoId, estadoPartido, localId, visitaId, convoca
                   </div>
                 );
               })}
-              {!sinAcciones ? (
+              {soloMarcador ? (
+                <>
+                  <p className="text-sm text-stone-500">Sin convocatoria — solo marcador</p>
+                  <button
+                    type="button"
+                    disabled={sinAcciones}
+                    onClick={() => {
+                      setError(null);
+                      setHoja({ modo: "marcador", equipoId });
+                    }}
+                    className="min-h-13 flex items-center justify-center gap-2 rounded-lg bg-neutral-50 border border-neutral-200 px-3 font-medium active:bg-cancha-100 disabled:opacity-60"
+                  >
+                    Cargar goles y tarjetas
+                  </button>
+                </>
+              ) : null}
+              {!sinAcciones && !soloMarcador ? (
                 <button
                   type="button"
                   onClick={() => {
@@ -350,12 +422,12 @@ export function CargaVivo({ partidoId, estadoPartido, localId, visitaId, convoca
                 {[...eventosJugador].reverse().map((e) => (
                   <li key={e.id} className="flex items-center justify-between bg-white border border-stone-200 rounded-lg px-3 min-h-11">
                     <span className="text-sm">
-                      {nombreJugador(e.jugadorId)} · {TIPO_TXT[e.tipo]}
+                      {nombreJugador(e.jugadorId ?? "")} · {TIPO_TXT[e.tipo]}
                       {e.minuto !== null ? ` ${e.minuto.toString()}'` : ""}
                     </span>
                     <button
                       type="button"
-                      aria-label={`Borrar gol de ${nombreJugador(e.jugadorId)}`}
+                      aria-label={`Borrar gol de ${nombreJugador(e.jugadorId ?? "")}`}
                       onClick={() => void borrar(e.id)}
                       className="min-h-11 px-2 text-red-700 font-bold"
                     >
@@ -409,42 +481,36 @@ export function CargaVivo({ partidoId, estadoPartido, localId, visitaId, convoca
               {enviando ? "Agregando..." : `Agregar (${String(seleccion.length)})`}
             </Button>
           </div>
+        ) : hoja?.modo === "marcador" ? (
+          <div className="flex flex-col gap-2">
+            {ofreceGoles ? botonesEvento() : null}
+            <p className="text-sm font-medium text-stone-600">Eventos del equipo</p>
+            {eventosSoloMarcador.length === 0 ? (
+              <p className="text-sm text-stone-500">Sin eventos cargados.</p>
+            ) : (
+              <ul className="flex flex-col gap-1">
+                {[...eventosSoloMarcador].reverse().map((e) => (
+                  <li key={e.id} className="flex items-center justify-between bg-white border border-stone-200 rounded-lg px-3 min-h-11">
+                    <span className="text-sm">
+                      {TIPO_TXT[e.tipo]}
+                      {e.minuto !== null ? ` ${e.minuto.toString()}'` : ""}
+                    </span>
+                    <button
+                      type="button"
+                      aria-label={`Borrar ${TIPO_TXT[e.tipo]} de ${nombreEquipo(e.equipoId)}`}
+                      onClick={() => void borrar(e.id)}
+                      className="min-h-11 px-2 text-red-700 font-bold"
+                    >
+                      ×
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
         ) : hoja?.modo === "agregar" ? (
           <div className="flex flex-col gap-2">
-            {ofreceGoles ? (
-              <>
-                <div className="flex gap-2">
-                  {TIPOS_GOL.map((t) => (
-                    <Button key={t.tipo} disabled={enviando} onClick={() => void registrar(t.tipo)} className="min-h-14 flex-1 text-lg">
-                      {enviando && t.tipo === tipoGol ? "Enviando..." : t.txt}
-                    </Button>
-                  ))}
-                </div>
-                <div className="flex gap-2">
-                  {TIPOS_TARJETA.map((t) => (
-                    <Button key={t.tipo} disabled={enviando} onClick={() => void registrar(t.tipo)} className="min-h-14 flex-1 text-md">
-                      {enviando && t.tipo === tipoGol ? "Enviando..." : (
-                        <span className="flex items-center gap-2">
-                          <span aria-hidden="true" className={`inline-block h-5 w-4 rounded-sm ${t.chip}`} />
-                          {t.txt}
-                        </span>
-                      )}
-                    </Button>
-                  ))}
-                </div>
-                {minutoAuto !== null ? (
-                  <p className="text-sm text-cancha-700 font-medium">Minuto: {minutoAuto}&apos; (auto)</p>
-                ) : (
-                  <Input
-                    aria-label="Minuto (opcional)"
-                    placeholder="Minuto (opcional)"
-                    inputMode="numeric"
-                    value={minuto}
-                    onChange={(e) => { setMinuto(e.target.value); }}
-                  />
-                )}
-              </>
-            ) : null}
+            {ofreceGoles ? botonesEvento() : null}
             {avisoQuitar ? <p className="text-red-700">{avisoQuitar}</p> : null}
             {estadoPartido === "finalizado" && hoja.convocado ? (
               <div className="flex gap-2">

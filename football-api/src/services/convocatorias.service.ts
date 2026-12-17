@@ -11,6 +11,18 @@ export interface Deps {
   equipos: Pick<MongooseEquiposRepo, "findById">;
 }
 
+/**
+ * HU-SMR-01: un equipo sin convocatorias al iniciar el partido queda "solo marcador" y no puede
+ * recibir jugadores en caliente. Se valida contra el estado del partido y la cantidad de convocatorias.
+ */
+async function validarAltaEnCaliente(d: Deps, partidoId: string, estado: string, equipoId: string): Promise<void> {
+  if (estado !== "en_juego" && estado !== "finalizado") return;
+  const convs = await d.convocatorias.listByPartido(partidoId);
+  if (!convs.some((c) => c.equipoId === equipoId)) {
+    throw unprocessable("El equipo es solo marcador: no se pueden agregar jugadores con el partido iniciado");
+  }
+}
+
 export function createConvocatoriasService(d: Deps) {
   return {
     list(partidoId: string): Promise<Convocatoria[]> {
@@ -26,6 +38,7 @@ export function createConvocatoriasService(d: Deps) {
       if (equipoId !== p.localId && equipoId !== p.visitaId) {
         throw unprocessable("El equipo debe ser local o visita del partido");
       }
+      await validarAltaEnCaliente(d, partidoId, p.estado, equipoId);
       if (await d.convocatorias.findByPartidoJugador(partidoId, jugadorId)) {
         throw unprocessable("El jugador ya esta convocado en este partido (un jugador, un equipo)");
       }
@@ -46,6 +59,7 @@ export function createConvocatoriasService(d: Deps) {
       if (equipoId !== p.localId && equipoId !== p.visitaId) {
         throw unprocessable("El equipo debe ser local o visita del partido");
       }
+      await validarAltaEnCaliente(d, partidoId, p.estado, equipoId);
       const creados: Convocatoria[] = [];
       const omitidos: string[] = [];
       const vistos = new Set<string>();

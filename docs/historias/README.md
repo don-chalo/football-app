@@ -62,3 +62,9 @@ Flujo habitual: `Propuesta` → `Aprobada` → `En desarrollo` → `Terminada`. 
 | ID | Historia | Estado | Archivo |
 |---|---|---|---|
 | HU-ALN-01 | Alinear automáticamente los equipos en partidos programados | Terminada | [20261204-HU-ALN-01.md](20261204-HU-ALN-01.md) |
+
+### SMR
+
+| ID | Historia | Estado | Archivo |
+|---|---|---|---|
+| HU-SMR-01 | Registrar eventos de un equipo sin convocatoria ("solo marcador") | Terminada | [20261217-HU-SMR-01.md](20261217-HU-SMR-01.md) |

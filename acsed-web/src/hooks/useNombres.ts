@@ -77,7 +77,7 @@ export function useNombresPorIds<T extends { id: string; nombre: string }>(
 export function idsJugadoresDePartido(d: PartidoDetalle): string[] {
   return [
     ...d.convocatorias.map((c) => c.jugadorId),
-    ...d.eventos.map((e) => e.jugadorId),
+    ...d.eventos.flatMap((e) => (e.jugadorId ? [e.jugadorId] : [])),
     ...(d.mvpJugadorId ? [d.mvpJugadorId] : []),
   ];
 }

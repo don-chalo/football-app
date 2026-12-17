@@ -9,9 +9,14 @@ export interface NombresCompartir {
 
 const SUFIJO: Record<Evento["tipo"], string> = { gol: "", penal: "(p)", autogol: "(ag)", amarilla: "(am)", roja: "(rj)" };
 
+type EventoConJugador = Evento & { jugadorId: string };
+
 function bloqueGolesGeneral(eventos: Evento[], jugadores: Map<string, string>): string[] {
-  const goles = eventos.filter((e) => e.tipo === "gol" || e.tipo === "penal" || e.tipo === "autogol");
-  if (goles.length === 0) return ["Sin goles."];
+  const esGol = (e: Evento): boolean => e.tipo === "gol" || e.tipo === "penal" || e.tipo === "autogol";
+  // HU-SMR-01: goles de equipo sin jugador no tienen autor: se cuentan aparte.
+  const goles = eventos.filter((e): e is EventoConJugador => esGol(e) && e.jugadorId !== null);
+  const sinJugador = eventos.filter((e) => esGol(e) && e.jugadorId === null).length;
+  if (goles.length === 0 && sinJugador === 0) return ["Sin goles."];
   // Obtener goles por jugador.
   const golesPorJugador = new Map<string, string[]>();
   for (const e of goles) {
@@ -31,6 +36,7 @@ function bloqueGolesGeneral(eventos: Evento[], jugadores: Map<string, string>): 
     if (minutos.every((m) => m === "?")) return `- ${minutos.length.toString()} ${nombre}`;
     return `- ${minutos.length.toString()} ${nombre}: (${minutos.join(", ")})`;
   });
+  if (sinJugador > 0) lineas.push(`- Solo marcador: ${sinJugador.toString()}`);
   return ["Goles:", ...lineas];
 }
 
@@ -48,6 +54,7 @@ function cuerpoFinalizado(detalle: PartidoDetalle, jugadores: Map<string, string
   const amarillasPorJugador = new Map<string, number>();
   const rojasPorJugador = new Map<string, number>();
   for (const e of detalle.eventos) {
+    if (e.jugadorId === null) continue; // tarjetas de solo marcador: no se atribuyen a nadie
     if (e.tipo === "amarilla") amarillasPorJugador.set(e.jugadorId, (amarillasPorJugador.get(e.jugadorId) ?? 0) + 1);
     else if (e.tipo === "roja") rojasPorJugador.set(e.jugadorId, (rojasPorJugador.get(e.jugadorId) ?? 0) + 1);
   }

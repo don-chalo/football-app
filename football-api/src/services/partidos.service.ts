@@ -59,7 +59,7 @@ export function createPartidosService(d: Deps) {
     async list(filtro?: { ligaId?: string; estado?: EstadoPartido }): Promise<PartidoListado[]> {
       const partidos = await d.partidos.list(filtro);
       const eventos = await d.eventos.listByPartidos(partidos.map((p) => p.id));
-      const porPartido = new Map<string, Array<{ jugadorId: string; equipoId: string; tipo: Evento["tipo"] }>>();
+      const porPartido = new Map<string, Array<{ jugadorId: string | null; equipoId: string; tipo: Evento["tipo"] }>>();
       for (const e of eventos) {
         porPartido.set(e.partidoId, [...(porPartido.get(e.partidoId) ?? []), { jugadorId: e.jugadorId, equipoId: e.equipoId, tipo: e.tipo }]);
       }

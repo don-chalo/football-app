@@ -1,3 +1,4 @@
+import type { Types } from "mongoose";
 import { ConvocatoriaModel } from "../models/convocatoria.model";
 import { EventoModel } from "../models/evento.model";
 import { mapAudit, type Convocatoria, type CreatedBy, type Evento, type RawCreatedBy } from "./types";
@@ -83,7 +84,7 @@ export class MongooseConvocatoriasRepo {
 function mapE(d: {
   _id: unknown;
   partidoId: unknown;
-  jugadorId: unknown;
+  jugadorId: Types.ObjectId | null;
   equipoId: unknown;
   tipo: Evento["tipo"];
   minuto: number | null;
@@ -94,7 +95,7 @@ function mapE(d: {
   return {
     id: String(d._id),
     partidoId: String(d.partidoId),
-    jugadorId: String(d.jugadorId),
+    jugadorId: d.jugadorId ? String(d.jugadorId) : null,
     equipoId: String(d.equipoId),
     tipo: d.tipo,
     minuto: d.minuto,

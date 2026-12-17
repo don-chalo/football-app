@@ -77,7 +77,7 @@ export interface Convocatoria {
 export interface Evento {
   id: string;
   partidoId: string;
-  jugadorId: string;
+  jugadorId: string | null;
   equipoId: string;
   tipo: TipoEvento;
   minuto: number | null;

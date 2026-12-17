@@ -828,3 +828,110 @@ describe("CargaVivo alineación automática (HU-ALN-01)", () => {
     vi.unstubAllGlobals();
   });
 });
+
+describe("CargaVivo equipo solo marcador (HU-SMR-01)", () => {
+  function renderSoloMarcador(estado: "en_juego" | "finalizado" = "en_juego", eventos: Evento[] = [], onCambio = vi.fn()) {
+    return render(
+      <CargaVivo
+        partidoId="p"
+        estadoPartido={estado}
+        localId="e1"
+        visitaId="e2"
+        minutoAuto={null}
+        inicioEn={null}
+        finEn={null}
+        minutoFin={null}
+        mvpJugadorId={null}
+        convocatorias={conv}
+        eventos={eventos}
+        nombreJugador={() => "Juan"}
+        nombreEquipo={(id) => (id === "e1" ? "Los Pibes" : "Catorce")}
+        onCambio={onCambio}
+      />,
+    );
+  }
+
+  it("oculta '+ Agregar jugador' solo en el equipo sin convocatoria", () => {
+    renderSoloMarcador();
+    // Local (con convocatoria) conserva el botón; visita (solo marcador) no.
+    expect(screen.getAllByText("+ Agregar jugador")).toHaveLength(1);
+    expect(screen.getByText("Sin convocatoria — solo marcador")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Cargar goles y tarjetas" })).toBeInTheDocument();
+  });
+
+  it("sheet de solo marcador ofrece los 5 tipos y minuto opcional", async () => {
+    const user = userEvent.setup();
+    renderSoloMarcador();
+    await user.click(screen.getByRole("button", { name: "Cargar goles y tarjetas" }));
+    for (const txt of ["GOL", "AUTOGOL", "PENAL", "T. AMARILLA", "T. ROJA"]) {
+      expect(screen.getByText(txt)).toBeInTheDocument();
+    }
+    expect(screen.getByLabelText("Minuto (opcional)")).toBeInTheDocument();
+  });
+
+  it("registra gol sin jugadorId y permite Deshacer", async () => {
+    const user = userEvent.setup();
+    const fetchMock = mockDetalle();
+    vi.stubGlobal("fetch", fetchMock);
+    const onCambio = vi.fn();
+    renderSoloMarcador("en_juego", [], onCambio);
+
+    await user.click(screen.getByRole("button", { name: "Cargar goles y tarjetas" }));
+    await user.click(screen.getByText("GOL"));
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining("/partidos/p/eventos"), expect.objectContaining({ method: "POST" }));
+    });
+    const [, init] = fetchMock.mock.calls.find(([, i]) => (i as RequestInit).method === "POST") as unknown as [string, RequestInit];
+    const body = JSON.parse(init.body as string) as Record<string, unknown>;
+    expect(body).toMatchObject({ equipoId: "e2", tipo: "gol", minuto: null });
+    expect(body).not.toHaveProperty("jugadorId");
+
+    await user.click(screen.getByText("Deshacer"));
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining("/eventos/ev9"), expect.objectContaining({ method: "DELETE" }));
+    });
+    expect(onCambio).toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
+
+  it("cuenta goles de equipo en el encabezado y no los atribuye a jugadores", () => {
+    const eventos: Evento[] = [
+      { id: "a", partidoId: "p", jugadorId: null, equipoId: "e2", tipo: "gol", minuto: 10, createdBy: null, createdAt: null },
+      { id: "b", partidoId: "p", jugadorId: null, equipoId: "e1", tipo: "autogol", minuto: 20, createdBy: null, createdAt: null },
+    ];
+    renderSoloMarcador("en_juego", eventos);
+    // e2 recibe su gol y el autogol de e1 (suma al rival).
+    expect(screen.getByRole("heading", { name: /Catorce.*2 gol\(es\)/ })).toBeInTheDocument();
+  });
+
+  it("en finalizado la sheet sigue disponible", async () => {
+    const user = userEvent.setup();
+    renderSoloMarcador("finalizado");
+    await user.click(screen.getByRole("button", { name: "Cargar goles y tarjetas" }));
+    expect(screen.getByText("PENAL")).toBeInTheDocument();
+  });
+
+  it("ambos equipos solo marcador: no hay botones de agregar jugador", () => {
+    render(
+      <CargaVivo
+        partidoId="p"
+        estadoPartido="en_juego"
+        localId="e1"
+        visitaId="e2"
+        minutoAuto={null}
+        inicioEn={null}
+        finEn={null}
+        minutoFin={null}
+        mvpJugadorId={null}
+        convocatorias={[]}
+        eventos={[]}
+        nombreJugador={() => "Juan"}
+        nombreEquipo={(id) => (id === "e1" ? "Los Pibes" : "Catorce")}
+        onCambio={vi.fn()}
+      />,
+    );
+    expect(screen.queryByText("+ Agregar jugador")).not.toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "Cargar goles y tarjetas" })).toHaveLength(2);
+  });
+});

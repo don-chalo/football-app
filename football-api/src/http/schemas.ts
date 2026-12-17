@@ -66,7 +66,8 @@ export const convocatoriaReemplazoSchema = z.object({
 export const convocatoriaPatchSchema = z.object({ estado: z.enum(["convocado", "ausente"]) });
 
 export const eventoSchema = z.object({
-  jugadorId: objectId,
+  /** null/omitido solo para equipos sin convocatoria (solo marcador). */
+  jugadorId: objectId.nullable().optional(),
   equipoId: objectId,
   tipo: z.enum(TIPOS_EVENTO),
   minuto: z.number().int().min(0).nullable().optional(),
