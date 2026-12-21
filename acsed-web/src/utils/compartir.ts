@@ -82,6 +82,18 @@ function cuerpoFinalizado(detalle: PartidoDetalle, jugadores: Map<string, string
   return lineas;
 }
 
+/** Alineación de un partido programado (HU-CMP-01): por equipo, en orden del detalle; "Sin alineación" si no tiene convocados. */
+function bloqueAlineacion(detalle: PartidoDetalle, nombres: NombresCompartir): string[] {
+  const bloqueEquipo = (equipoId: string): string[] => {
+    const equipo = (nombres.equipos.get(equipoId) ?? "?").toUpperCase();
+    const alineados = detalle.convocatorias
+      .filter((c) => c.equipoId === equipoId && c.estado === "convocado")
+      .map((c) => `- ${nombres.jugadores.get(c.jugadorId) ?? "?"}`);
+    return [`*${equipo}:*`, ...(alineados.length > 0 ? alineados : ["Sin alineación"])];
+  };
+  return ["Alineación:", ...bloqueEquipo(detalle.localId), ...bloqueEquipo(detalle.visitaId)];
+}
+
 /** Texto del resultado de un partido finalizado para compartir por WhatsApp. */
 export function textoResultado(detalle: PartidoDetalle, nombres: NombresCompartir, origin: string): string {
   const local = (nombres.equipos.get(detalle.localId) ?? "?").toUpperCase();
@@ -103,7 +115,7 @@ export function textoCompartir(detalle: PartidoDetalle, nombres: NombresComparti
   const ligaFecha = `${nombres.liga} · ${formatoFechaCorta(detalle.fecha)}`;
   const enlace = `${origin}/partidos/${detalle.id}`;
   if (detalle.estado === "programado") {
-    return [`${local} vs ${visita}`, ligaFecha, "", enlace].join("\n");
+    return [`${local} vs ${visita}`, ligaFecha, "", ...bloqueAlineacion(detalle, nombres), "", enlace].join("\n");
   }
   if (detalle.estado === "en_juego") {
     const encabezado = minutoActual !== null

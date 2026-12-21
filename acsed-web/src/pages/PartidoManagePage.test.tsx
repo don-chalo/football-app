@@ -308,7 +308,12 @@ describe("compartir por WhatsApp en gestión", () => {
     vi.stubGlobal("fetch", mockFetch());
     renderPage();
     const btn = await screen.findByRole("link", { name: "Compartir por WhatsApp" });
-    expect(btn.getAttribute("href") ?? "").toContain(encodeURIComponent("ALFA vs BETA"));
+    const href = btn.getAttribute("href") ?? "";
+    expect(href).toContain(encodeURIComponent("ALFA vs BETA"));
+    // HU-CMP-01: el detalle de gestión ya trae Juan convocado en Alfa y Beta sin alineación.
+    expect(href).toContain(encodeURIComponent("Alineación:"));
+    expect(href).toContain(encodeURIComponent("*ALFA:*\n- Juan"));
+    expect(href).toContain(encodeURIComponent("*BETA:*\nSin alineación"));
     vi.unstubAllGlobals();
     cleanup();
 

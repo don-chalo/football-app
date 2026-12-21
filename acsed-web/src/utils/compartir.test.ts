@@ -224,6 +224,63 @@ describe("textoCompartir", () => {
   });
 });
 
+describe("alineación en programado (HU-CMP-01)", () => {
+  function programado(): PartidoDetalle {
+    const d = detalle([], false);
+    d.estado = "programado";
+    d.marcador = { local: 0, visita: 0 };
+    return d;
+  }
+  function convocatoria(id: string, jugadorId: string, equipoId: string, estado: "convocado" | "ausente" = "convocado"): PartidoDetalle["convocatorias"][number] {
+    return { id, partidoId: "p1", jugadorId, equipoId, estado, createdBy: null, createdAt: null };
+  }
+
+  it("ambos equipos: lista cada alineación en orden del detalle", () => {
+    const d = programado();
+    // Orden no alfabético a propósito: debe conservarse el orden del detalle.
+    d.convocatorias = [convocatoria("c1", "j2", "e1"), convocatoria("c2", "j1", "e1"), convocatoria("c3", "j3", "e2")];
+    const texto = textoCompartir(d, nombres, ORIGIN, null);
+    expect(texto).toContain("Alineación:\n*ALFA:*\n- Pedro\n- Juan\n*BETA:*\n- López");
+    expect(texto).toContain("ALFA vs BETA");
+    expect(texto).toContain(`${ORIGIN}/partidos/p1`);
+    expect(texto).not.toContain("Sin alineación");
+  });
+
+  it("solo un equipo: el otro muestra Sin alineación", () => {
+    const d = programado();
+    d.convocatorias = [convocatoria("c1", "j1", "e1")];
+    const texto = textoCompartir(d, nombres, ORIGIN, null);
+    expect(texto).toContain("*ALFA:*\n- Juan");
+    expect(texto).toContain("*BETA:*\nSin alineación");
+  });
+
+  it("sin convocados: ambos equipos muestran Sin alineación", () => {
+    const texto = textoCompartir(programado(), nombres, ORIGIN, null);
+    expect(texto).toContain("Alineación:\n*ALFA:*\nSin alineación\n*BETA:*\nSin alineación");
+    expect(texto).toContain("ALFA vs BETA");
+  });
+
+  it("los ausentes no aparecen en la alineación", () => {
+    const d = programado();
+    d.convocatorias = [convocatoria("c1", "j1", "e1", "ausente"), convocatoria("c2", "j2", "e2", "ausente"), convocatoria("c3", "j3", "e2")];
+    const texto = textoCompartir(d, nombres, ORIGIN, null);
+    expect(texto).toContain("*ALFA:*\nSin alineación");
+    expect(texto).toContain("*BETA:*\n- López");
+    expect(texto).not.toContain("Juan");
+    expect(texto).not.toContain("Pedro");
+  });
+
+  it("en juego y finalizado no incluyen la alineación aunque haya convocados", () => {
+    const enJuego = detalle([], false);
+    enJuego.estado = "en_juego";
+    enJuego.convocatorias = [convocatoria("c1", "j1", "e1")];
+    expect(textoCompartir(enJuego, nombres, ORIGIN, 10)).not.toContain("Alineación:");
+    const fin = detalle([], false);
+    fin.convocatorias = [convocatoria("c1", "j1", "e1")];
+    expect(textoCompartir(fin, nombres, ORIGIN, null)).not.toContain("Alineación:");
+  });
+});
+
 describe("compartir con eventos de solo marcador (HU-SMR-01)", () => {
   it("un gol sin jugador no genera autor: se cuenta como 'Solo marcador' y no aparece por nombre", () => {
     const sinJugador: Evento = { id: "sj", partidoId: "p1", jugadorId: null, equipoId: "e2", tipo: "gol", minuto: 45, createdBy: null, createdAt: null };

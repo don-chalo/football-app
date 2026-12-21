@@ -192,6 +192,31 @@ describe("compartir por WhatsApp", () => {
     vi.unstubAllGlobals();
   });
 
+  it("en programado con convocados el enlace incluye las alineaciones (HU-CMP-01)", async () => {
+    const prog = detalle([convocatoria("c1", "j1", "e1", "convocado"), convocatoria("c2", "j2", "e2", "convocado")]);
+    prog.estado = "programado";
+    vi.stubGlobal("fetch", mockFetch(prog));
+    renderDetalle();
+
+    const btn = await screen.findByRole("link", { name: "Compartir por WhatsApp" });
+    const href = btn.getAttribute("href") ?? "";
+    expect(href).toContain(encodeURIComponent("Alineación:"));
+    expect(href).toContain(encodeURIComponent("*ALFA:*\n- Juan"));
+    expect(href).toContain(encodeURIComponent("*BETA:*\n- Pedro"));
+    vi.unstubAllGlobals();
+    cleanup();
+
+    const sinConv = detalle([]);
+    sinConv.estado = "programado";
+    vi.stubGlobal("fetch", mockFetch(sinConv));
+    renderDetalle();
+
+    const btnSin = await screen.findByRole("link", { name: "Compartir por WhatsApp" });
+    expect(btnSin.getAttribute("href") ?? "").toContain(encodeURIComponent("Sin alineación"));
+    vi.unstubAllGlobals();
+    cleanup();
+  });
+
   it("en programado muestra el botón con vs y en suspendido no", async () => {
     const prog = detalle([]);
     prog.estado = "programado";

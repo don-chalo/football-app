@@ -68,3 +68,9 @@ Flujo habitual: `Propuesta` → `Aprobada` → `En desarrollo` → `Terminada`. 
 | ID | Historia | Estado | Archivo |
 |---|---|---|---|
 | HU-SMR-01 | Registrar eventos de un equipo sin convocatoria ("solo marcador") | Terminada | [20261217-HU-SMR-01.md](20261217-HU-SMR-01.md) |
+
+### CMP
+
+| ID | Historia | Estado | Archivo |
+|---|---|---|---|
+| HU-CMP-01 | Incluir las alineaciones al compartir por WhatsApp un partido programado | Terminada | [20261221-HU-CMP-01.md](20261221-HU-CMP-01.md) |
