@@ -13,7 +13,7 @@ const NOMBRE: Record<LetraResultado, string> = {
   P: "Perdido",
 };
 
-/** Racha de ultimos resultados como badges G/E/P. Sin partidos no renderiza nada. */
+/** Racha de ultimos resultados como badges G/E/P, de izquierda a derecha en orden ascendente por fecha (mas antiguo a la izquierda, mas reciente a la derecha). Sin partidos no renderiza nada. */
 export function Racha({ racha }: { racha: LetraResultado[] | undefined }): JSX.Element {
   if (!racha || racha.length === 0) return <></>;
   return (

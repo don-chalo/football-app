@@ -110,6 +110,7 @@ describe("servicios de dominio", () => {
     await s.partidos.crear({ ligaId: "l1", localId: "a", visitaId: "b", fecha: "f", fase: "fase 1" });
     await s.partidos.cambiarEstado("p1", "en_juego");
     await s.partidos.actualizarPenales("p1", { penalesLocal: 4, penalesVisita: 3, clasificadoId: "a" });
+    await s.partidos.actualizarFecha("p1", "2027-01-15T10:30:00.000Z");
     await s.partidos.pausa("p1", true);
     expect(llamadas).toEqual([
       { metodo: "GET", path: "/partidos?ligaId=l1" },
@@ -117,6 +118,7 @@ describe("servicios de dominio", () => {
       { metodo: "POST", path: "/partidos", body: { ligaId: "l1", localId: "a", visitaId: "b", fecha: "f", fase: "fase 1" } },
       { metodo: "PATCH", path: "/partidos/p1/estado", body: { estado: "en_juego" } },
       { metodo: "PATCH", path: "/partidos/p1", body: { penalesLocal: 4, penalesVisita: 3, clasificadoId: "a" } },
+      { metodo: "PATCH", path: "/partidos/p1", body: { fecha: "2027-01-15T10:30:00.000Z" } },
       { metodo: "POST", path: "/partidos/p1/pausa", body: { pausada: true } },
     ]);
   });

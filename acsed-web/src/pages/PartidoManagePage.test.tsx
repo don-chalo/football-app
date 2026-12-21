@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -186,6 +186,54 @@ describe("cronometro en gestion", () => {
     const post = fetchMock.mock.calls.find(([u, i]) => String(u).endsWith("/pausa") && (i as RequestInit).method === "POST");
     expect(post).toBeDefined();
     expect(JSON.parse(((post as unknown[])[1] as RequestInit).body as string) as unknown).toMatchObject({ pausada: true });
+    vi.unstubAllGlobals();
+  });
+});
+
+describe("editar fecha de programacion", () => {
+  beforeEach(() => { vi.unstubAllGlobals(); });
+
+  function mockFutura() {
+    const futura = new Date(Date.now() + 3_600_000).toISOString();
+    return vi.fn(async (url: unknown, init?: RequestInit): Promise<Response> => {
+      const u = String(url);
+      if (u.endsWith("/partidos/p1")) return new Response(JSON.stringify({ ...detalle, fecha: futura }), { status: 200 });
+      if (u.endsWith("/equipos") || u.endsWith("/equipos/buscar")) return new Response(JSON.stringify([{ id: "e1", nombre: "Alfa" }, { id: "e2", nombre: "Beta" }]), { status: 200 });
+      if (u.endsWith("/jugadores") || u.endsWith("/jugadores/buscar")) return new Response(JSON.stringify([{ id: "j1", nombre: "Juan", posiciones: [] }]), { status: 200 });
+      return new Response("[]", { status: 200 });
+    });
+  }
+
+  it("icono editar junto a Disponible desde abre datetime-local y guarda con PATCH", async () => {
+    const user = userEvent.setup();
+    const fetchMock = mockFutura();
+    vi.stubGlobal("fetch", fetchMock);
+    renderPage();
+    expect(await screen.findByText(/Disponible desde/)).toBeInTheDocument();
+    const editar = screen.getByRole("button", { name: "Editar fecha de programación" });
+    expect(editar.querySelector("svg")).not.toBeNull();
+    await user.click(editar);
+    const input = (await screen.findByLabelText("Fecha y hora")) as HTMLInputElement;
+    expect(input).toHaveAttribute("type", "datetime-local");
+    expect(input.value).not.toBe("");
+    fireEvent.change(input, { target: { value: "2027-01-15T10:30" } });
+    await user.click(screen.getByRole("button", { name: "Guardar fecha" }));
+    await waitFor(() => { expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining("/partidos/p1"), expect.objectContaining({ method: "PATCH" })); });
+    const patch = fetchMock.mock.calls.find(([, i]) => (i as RequestInit | undefined)?.method === "PATCH") as unknown as [string, RequestInit];
+    expect(JSON.parse(patch[1].body as string) as unknown).toMatchObject({ fecha: new Date("2027-01-15T10:30").toISOString() });
+    vi.unstubAllGlobals();
+  });
+
+  it("cancelar cierra el editor sin guardar", async () => {
+    const user = userEvent.setup();
+    const fetchMock = mockFutura();
+    vi.stubGlobal("fetch", fetchMock);
+    renderPage();
+    await user.click(await screen.findByRole("button", { name: "Editar fecha de programación" }));
+    expect(await screen.findByLabelText("Fecha y hora")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Cancelar" }));
+    expect(screen.queryByLabelText("Fecha y hora")).not.toBeInTheDocument();
+    expect(fetchMock.mock.calls.some(([, i]) => (i as RequestInit | undefined)?.method === "PATCH")).toBe(false);
     vi.unstubAllGlobals();
   });
 });

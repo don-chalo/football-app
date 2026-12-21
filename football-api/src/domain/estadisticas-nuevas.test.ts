@@ -18,7 +18,7 @@ const conv = (partidoId: string, jugadorId: string, equipoId: string, estado: "c
   ({ partidoId, jugadorId, equipoId, estado });
 
 describe("buildTabla (nuevas)", () => {
-  it("racha: ultimos 5 del mas reciente al mas antiguo, con G/E/P", () => {
+  it("racha: ultimos 5 del mas antiguo al mas reciente, con G/E/P", () => {
     // A: p1 gana 1-0, p2 empata 1-1, p3 pierde 0-1, p4 gana 2-0, p5 gana 1-0, p6 gana 1-0 (mas reciente)
     const partidos = [
       p("p1", "2026-01-01", "A", "B", [gol("x", "A")]),
@@ -29,8 +29,8 @@ describe("buildTabla (nuevas)", () => {
       p("p6", "2026-01-06", "A", "D", [gol("x", "A")]),
     ];
     const a = buildTabla(partidos).find((f) => f.equipoId === "A")!;
-    // mas reciente primero: p6 G, p5 G, p4 G, p3 P, p2 E (p1 queda fuera de las 5)
-    expect(a.racha).toEqual(["G", "G", "G", "P", "E"]);
+    // mas antiguo primero: p2 E, p3 P, p4 G, p5 G, p6 G (p1 queda fuera de las 5)
+    expect(a.racha).toEqual(["E", "P", "G", "G", "G"]);
     expect(a.racha).toHaveLength(5);
   });
 
@@ -40,7 +40,8 @@ describe("buildTabla (nuevas)", () => {
       p("pA", "2026-02-01", "A", "B", [gol("x", "A")]),
     ];
     const a = buildTabla(partidos).find((f) => f.equipoId === "A")!;
-    expect(a.racha).toEqual(["P", "G"]);
+    // ascendente por fecha: pA (2026-02-01) G, pB (2026-02-10) P
+    expect(a.racha).toEqual(["G", "P"]);
   });
 
   it("pctGf / pctGc = GF/PJ y GC/PJ con 1 decimal; null sin partidos", () => {

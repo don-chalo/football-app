@@ -6,6 +6,7 @@ import { mensajeError } from "../api/client";
 import { services } from "../api/services";
 import type { EstadoPartido } from "../api/types";
 import { BotonCompartir } from "../components/BotonCompartir";
+import { EditIcon } from "../components/icons/EditIcon";
 import { CargaVivo } from "../components/CargaVivo";
 import { Cronometro } from "../components/Cronometro";
 import { Badge, Button, Card, Empty, ErrorMsg, Input, Loading, Title, tonoPorEstado } from "../components/ui";
@@ -114,11 +115,45 @@ export function PartidoManagePage(): JSX.Element {
   );
 }
 
+/** ISO -> valor local "YYYY-MM-DDTHH:mm" para <input type="datetime-local">. */
+function aValorLocal(iso: string): string {
+  const f = new Date(iso);
+  const dos = (n: number): string => String(n).padStart(2, "0");
+  return `${String(f.getFullYear())}-${dos(f.getMonth() + 1)}-${dos(f.getDate())}T${dos(f.getHours())}:${dos(f.getMinutes())}`;
+}
+
 function EstadoBotones({ id, estado, fecha, onCambio }: { id: string; estado: string; fecha: string; onCambio: () => void }): JSX.Element {
   const [error, setError] = useState<unknown>(null);
   const [confirmaSusp, setConfirmaSusp] = useState(false);
   const [confirmaFin, setConfirmaFin] = useState(false);
+  const [editandoFecha, setEditandoFecha] = useState(false);
+  const [fechaNueva, setFechaNueva] = useState("");
+  const [errorFecha, setErrorFecha] = useState<unknown>(null);
+  const [guardandoFecha, setGuardandoFecha] = useState(false);
   const puedeIniciar = Date.now() >= new Date(fecha).getTime();
+
+  function abrirEdicionFecha(): void {
+    setErrorFecha(null);
+    setFechaNueva(aValorLocal(fecha));
+    setEditandoFecha(true);
+  }
+
+  async function guardarFecha(e: FormEvent): Promise<void> {
+    e.preventDefault();
+    if (!fechaNueva) return;
+    const iso = new Date(fechaNueva).toISOString();
+    setErrorFecha(null);
+    setGuardandoFecha(true);
+    try {
+      await services.partidos.actualizarFecha(id, iso);
+      setEditandoFecha(false);
+      onCambio();
+    } catch (err) {
+      setErrorFecha(err);
+    } finally {
+      setGuardandoFecha(false);
+    }
+  }
   async function cambiar(nuevo: EstadoPartido): Promise<void> {
     setError(null);
     try {
@@ -138,7 +173,24 @@ function EstadoBotones({ id, estado, fecha, onCambio }: { id: string; estado: st
             {estado === "programado" ? (
               <>
                 <Button className="w-full" disabled={!puedeIniciar} onClick={() => void cambiar("en_juego")}>Poner en juego</Button>
-                {!puedeIniciar ? <p className="text-sm text-stone-500">Disponible desde {formatoFechaCorta(fecha)}</p> : null}
+                {!puedeIniciar && !editandoFecha ? (
+                  <div className="flex items-center gap-1">
+                    <p className="text-sm text-stone-500">Disponible desde {formatoFechaCorta(fecha)}</p>
+                    <button type="button" onClick={abrirEdicionFecha} className="min-h-11 min-w-11 inline-flex items-center justify-center text-cancha-800" aria-label="Editar fecha de programación">
+                      <EditIcon />
+                    </button>
+                  </div>
+                ) : null}
+                {!puedeIniciar && editandoFecha ? (
+                  <form onSubmit={(e) => { void guardarFecha(e); }} className="flex flex-col gap-2">
+                    <Input aria-label="Fecha y hora" type="datetime-local" value={fechaNueva} onChange={(e) => { setFechaNueva(e.target.value); }} />
+                    {errorFecha ? <p className="text-red-700">{mensajeError(errorFecha)}</p> : null}
+                    <div className="flex gap-2">
+                      <Button className="flex-1" disabled={guardandoFecha || !fechaNueva}>{guardandoFecha ? "Guardando..." : "Guardar fecha"}</Button>
+                      <button type="button" onClick={() => { setEditandoFecha(false); }} className="min-h-11 flex-1 rounded-lg border border-neutral-300 px-2 text-sm">Cancelar</button>
+                    </div>
+                  </form>
+                ) : null}
                 {confirmaSusp ? (
                   <div className="flex gap-2">
                     <button
