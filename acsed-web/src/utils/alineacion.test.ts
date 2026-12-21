@@ -119,7 +119,7 @@ describe("generarAlineacion", () => {
     }
   });
 
-  it("equilibra las sumas minimizando la diferencia (fuerza bruta, 10 jugadores de una posición)", () => {
+  it("con una sola posición por jugador (total fijo), equilibra minimizando la diferencia (fuerza bruta)", () => {
     // Una posición por jugador: la suma total es fija, solo importa la partición.
     const pos: Posicion[] = ["arquero", "defensa", "defensa", "mediocampista", "mediocampista", "delantero", "delantero", "defensa", "mediocampista", "delantero"];
     const evals = [9, 8, 7, 7, 6, 5, 4, 3, 2, 1];
@@ -129,7 +129,7 @@ describe("generarAlineacion", () => {
     expect(a.lados[0].suma + a.lados[1].suma).toBe(52);
   });
 
-  it("ante empate en la diferencia, elige la suma total más alta", () => {
+  it("maximiza la suma total usando la mejor posición de los polifuncionales", () => {
     // Jugadores polifuncionales: usar su mejor posición sube la suma total.
     // 10 jugadores idénticos en estructura: 10 en una línea y 1 en otra.
     // La alineación óptima usa el 10 de todos (suma total máxima) si la
@@ -209,6 +209,68 @@ describe("generarAlineacion", () => {
     // Solo t1/t2 (mejor 8) pueden ser improvisados cuando están en el mismo
     // equipo que los de 9; al menos uno de ellos aparece como improvisado.
     expect([...vistos].some((id) => id === "t1" || id === "t2")).toBe(true);
+  });
+
+  it("la suma total manda sobre la diferencia: todos en su mejor posición aunque la diferencia suba", () => {
+    // Plantel del caso Kevin: con el orden anterior (diferencia primero) Kevin
+    // quedaba de MC 6 para lograr 52-52 (total 104). Con el orden actual es
+    // el total (105) el que manda y la diferencia mínima alcanzable es 1.
+    const js: Jugador[] = [
+      jug("polo", [["arquero", 8]]),
+      jug("chamo", [["defensa", 8]]),
+      jug("chalo", [["defensa", 8]]),
+      jug("loboh", [["mediocampista", 8]]),
+      jug("fena", [["mediocampista", 7], ["delantero", 6]]),
+      jug("denis", [["mediocampista", 5], ["defensa", 4]]),
+      jug("lalo", [["delantero", 8]]),
+      jug("javier", [["delantero", 8]]),
+      jug("mauri", [["delantero", 8]]),
+      jug("carlos", [["delantero", 7], ["mediocampista", 8]]),
+      jug("kevin", [["delantero", 7], ["mediocampista", 6]]),
+      jug("felipe", [["defensa", 8]]),
+      jug("jj", [["defensa", 7]]),
+      jug("ale", [["arquero", 7]]),
+    ];
+    for (let s = 0; s < 10; s++) {
+      const a = generarAlineacion(js, { rnd: seeded(s) });
+      expect(a.lados[0].suma + a.lados[1].suma).toBe(105);
+      expect(Math.abs(a.lados[0].suma - a.lados[1].suma)).toBe(1);
+      // Nadie pierde puntos: cada jugador está en su mejor posición.
+      const mejorPorId = new Map(js.map((j) => [j.id, Math.max(...j.posiciones.map((p) => p.evaluacion))]));
+      for (const u of ubicados(a)) {
+        expect(u.evaluacion).toBe(mejorPorId.get(u.jugadorId));
+      }
+      // En particular, Kevin juega de delantero 7 (su mejor posición).
+      const kevin = ubicados(a).find((u) => u.jugadorId === "kevin")!;
+      expect(kevin).toMatchObject({ posicion: "delantero", evaluacion: 7 });
+    }
+  });
+
+  it("a igual suma total, minimiza la peor pérdida individual antes que la diferencia", () => {
+    // Dos alineaciones de total 74: la equilibrada 37-37 concentra la pérdida
+    // en un jugador (5, p5 de DEF 4), mientras que la 36-38 la reparte
+    // (4 y 1). El objetivo 3 (pérdidas) manda sobre el 4 (diferencia).
+    const js: Jugador[] = [
+      jug("a1", [["arquero", 8]]),
+      jug("a2", [["arquero", 8]]),
+      jug("p2", [["mediocampista", 10]]),
+      jug("p3", [["delantero", 10], ["mediocampista", 9]]),
+      jug("p4", [["delantero", 7], ["defensa", 6]]),
+      jug("p5", [["mediocampista", 9], ["defensa", 4]]),
+      jug("p6", [["mediocampista", 7]]),
+      jug("p7", [["defensa", 5]]),
+      jug("p8", [["mediocampista", 8], ["delantero", 3]]),
+      jug("p9", [["mediocampista", 7], ["delantero", 3]]),
+    ];
+    for (let s = 0; s < 10; s++) {
+      const a = generarAlineacion(js, { rnd: seeded(s) });
+      expect(a.lados[0].suma + a.lados[1].suma).toBe(74);
+      const mejorPorId = new Map(js.map((j) => [j.id, Math.max(...j.posiciones.map((p) => p.evaluacion))]));
+      const perdidas = ubicados(a).map((u) => mejorPorId.get(u.jugadorId)! - u.evaluacion).sort((x, y) => y - x);
+      // La peor pérdida es 4 (no 5) y la siguiente es 1: vector [4, 1, 0, ...].
+      expect(perdidas.slice(0, 2)).toEqual([4, 1]);
+      expect(Math.abs(a.lados[0].suma - a.lados[1].suma)).toBe(2);
+    }
   });
 
   it("hay arqueros reales para ambos arcos: no se improvisa, aunque suba la diferencia", () => {

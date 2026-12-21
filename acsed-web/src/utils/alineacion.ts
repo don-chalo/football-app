@@ -8,8 +8,16 @@ import type { Jugador, Posicion } from "../api/types";
  *   1. Minimizar los arcos improvisados: si hay jugadores con arquero cargado,
  *      el cupo de arquero lo ocupa un arquero real; se improvisa solo cuando
  *      no alcanza para cubrir ambos arcos (o la formación lo impide).
- *   2. Minimizar la diferencia entre las sumas de evaluación de ambos equipos.
- *   3. Entre las de diferencia mínima, maximizar la suma total de evaluaciones.
+ *   2. Maximizar la suma total de evaluaciones: un jugador solo juega fuera
+ *      de su mejor posición si la formación (cobertura de líneas) lo exige
+ *      para alcanzar ese máximo.
+ *   3. Entre las de suma total máxima, minimizar lexicográficamente el
+ *      vector de pérdidas individuales ordenado de mayor a menor (pérdida =
+ *      mejor evaluación del jugador - evaluación asignada): nadie pierde
+ *      más de lo estrictamente necesario y, ante igualdad, se minimiza la
+ *      segunda peor pérdida, etc.
+ *   4. Entre las anteriores, minimizar la diferencia entre las sumas de
+ *      evaluación de ambos equipos.
  *
  * Restricciones:
  * - Al menos 10 jugadores alineables (con posiciones cargadas), 5 por equipo
@@ -180,12 +188,41 @@ function firmaDe(decisiones: Decision[]): string {
     .join("|");
 }
 
+/** Métricas que ordenan una alineación según los objetivos de la HU. */
+interface MetricasSolucion {
+  imp: number;
+  total: number;
+  /** Pérdidas individuales (mejor - asignada) ordenadas de mayor a menor. */
+  perdidas: number[];
+  dif: number;
+}
+
+/** Compara dos vectores de pérdidas ordenados de mayor a menor, lexicográficamente. */
+function compararPerdidas(a: readonly number[], b: readonly number[]): number {
+  const n = Math.max(a.length, b.length);
+  for (let i = 0; i < n; i++) {
+    const d = (a[i] ?? 0) - (b[i] ?? 0);
+    if (d !== 0) return d;
+  }
+  return 0;
+}
+
 /**
  * Compara dos soluciones: primero arcos improvisados (menor mejor), luego
- * diferencia, y por último la suma total (mayor mejor).
+ * suma total (mayor mejor), luego pérdidas individuales en orden
+ * lexicográfico (menor mejor) y por último la diferencia (menor mejor).
+ * Devuelve < 0 si `a` es mejor, > 0 si `b` es mejor y 0 si empatan.
  */
-function esMejor(impA: number, difA: number, totalA: number, impB: number, difB: number, totalB: number): boolean {
-  return impA < impB || (impA === impB && (difA < difB || (difA === difB && totalA > totalB)));
+function compararSoluciones(a: MetricasSolucion, b: MetricasSolucion): number {
+  if (a.imp !== b.imp) return a.imp - b.imp;
+  if (a.total !== b.total) return b.total - a.total;
+  const perdidas = compararPerdidas(a.perdidas, b.perdidas);
+  if (perdidas !== 0) return perdidas;
+  return a.dif - b.dif;
+}
+
+function mismasMetricas(a: MetricasSolucion, b: MetricasSolucion): boolean {
+  return compararSoluciones(a, b) === 0;
 }
 
 interface ContextoBusqueda {
@@ -220,9 +257,10 @@ function hallViable(ctx: ContextoBusqueda, desde: number, conteo: [number[], num
   return true;
 }
 
-function buscarOptimos(ctx: ContextoBusqueda): { imp: number; dif: number; total: number; soluciones: Decision[][] } {
+function buscarOptimos(ctx: ContextoBusqueda): { metricas: MetricasSolucion; soluciones: Decision[][] } {
   const { candidatos } = ctx;
-  const mejor = { imp: Infinity, dif: Infinity, total: -Infinity };
+  // Centinela: cualquier solución válida es mejor que él (imp = Infinity).
+  let mejor: MetricasSolucion = { imp: Infinity, total: -Infinity, perdidas: [], dif: Infinity };
   const soluciones: Decision[][] = [];
   const decisiones: Decision[] = [];
   const conteo: [number[], number[]] = [
@@ -235,17 +273,27 @@ function buscarOptimos(ctx: ContextoBusqueda): { imp: number; dif: number; total
   // Cantidad de arcos improvisados llevados (objetivo 1: minimizarla).
   let improvisados = 0;
 
+  function perdidasDe(decisionesParciales: Decision[], rellenarCeros = false): number[] {
+    const perdidas = decisionesParciales.map((d) => d.candidato.mejorEvaluacion - d.evaluacion);
+    if (rellenarCeros) {
+      // Pérdida optimista (0) para los jugadores aún sin asignar.
+      while (perdidas.length < candidatos.length) perdidas.push(0);
+    }
+    return perdidas.sort((a, b) => b - a);
+  }
+
   function registrarSolucion(): void {
-    const dif = Math.abs(sumas[0] - sumas[1]);
-    const total = sumas[0] + sumas[1];
-    const imp = improvisados;
-    if (esMejor(imp, dif, total, mejor.imp, mejor.dif, mejor.total)) {
-      mejor.imp = imp;
-      mejor.dif = dif;
-      mejor.total = total;
+    const metricas: MetricasSolucion = {
+      imp: improvisados,
+      total: sumas[0] + sumas[1],
+      perdidas: perdidasDe(decisiones),
+      dif: Math.abs(sumas[0] - sumas[1]),
+    };
+    if (compararSoluciones(metricas, mejor) < 0) {
+      mejor = metricas;
       soluciones.length = 0;
       soluciones.push([...decisiones]);
-    } else if (imp === mejor.imp && dif === mejor.dif && total === mejor.total && soluciones.length < MAX_SOLUCIONES_OPTIMAS) {
+    } else if (mismasMetricas(metricas, mejor) && soluciones.length < MAX_SOLUCIONES_OPTIMAS) {
       soluciones.push([...decisiones]);
     }
   }
@@ -259,6 +307,16 @@ function buscarOptimos(ctx: ContextoBusqueda): { imp: number; dif: number; total
     if (improvisados < mejor.imp) return false;
     const totalActual = sumas[0] + sumas[1];
     const totalMaximo = totalActual + (ctx.sufijoMejor[indice] ?? 0);
+    // La suma total es el objetivo 2: si ni siquiera empatando el máximo
+    // alcanzable se llega al mejor total, esta rama no puede ganar ni empatar.
+    if (totalMaximo < mejor.total) return true;
+    // Si el máximo alcanzable supera el mejor total, la rama puede mejorar prima.
+    if (totalMaximo > mejor.total) return false;
+    // Solo puede empatar en el total: se poda si tampoco puede ganar en el
+    // objetivo 3 (pérdidas individuales, con cota optimista de 0 para los
+    // jugadores aún sin asignar) ni, empatando también allí, en el 4.
+    if (compararPerdidas(perdidasDe(decisiones, true), mejor.perdidas) > 0) return true;
+    if (compararPerdidas(perdidasDe(decisiones, true), mejor.perdidas) !== 0) return false;
     const totalMinimo = totalActual + (ctx.sufijoPeor[indice] ?? 0);
     // Rango de la suma final del equipo 0 según los cupos que le quedan.
     const asignados0 = (conteo[0][0] ?? 0) + (conteo[0][1] ?? 0) + (conteo[0][2] ?? 0) + (conteo[0][3] ?? 0);
@@ -272,9 +330,8 @@ function buscarOptimos(ctx: ContextoBusqueda): { imp: number; dif: number; total
     const xMaximo = 2 * suma0Maxima - totalMinimo;
     const difMinimaPosible = xMinimo > 0 ? xMinimo : xMaximo < 0 ? -xMaximo : 0;
     if (difMinimaPosible > mejor.dif) return true;
-    if (difMinimaPosible === mejor.dif && totalMaximo < mejor.total) return true;
     // Ya hay suficientes soluciones óptimas guardadas y este nodo solo puede empatar.
-    if (soluciones.length >= MAX_SOLUCIONES_OPTIMAS && difMinimaPosible >= mejor.dif && totalMaximo <= mejor.total) return true;
+    if (soluciones.length >= MAX_SOLUCIONES_OPTIMAS && difMinimaPosible >= mejor.dif) return true;
     return false;
   }
 
@@ -315,11 +372,14 @@ function buscarOptimos(ctx: ContextoBusqueda): { imp: number; dif: number; total
         opciones.push(d);
       }
     }
-    // Primero las opciones que más equilibran (equipo con menor suma) y más aportan.
+    // Primero las opciones que más aportan (objetivo 2) y, ante igualdad,
+    // las que más equilibran (objetivo 4): así se encuentran pronto las
+    // soluciones buenas y la poda por suma total resulta efectiva.
     opciones.sort((a, b) => {
+      if (b.evaluacion !== a.evaluacion) return b.evaluacion - a.evaluacion;
       const difA = Math.abs(sumas[0] + (a.equipo === 0 ? a.evaluacion : 0) - (sumas[1] + (a.equipo === 1 ? a.evaluacion : 0)));
       const difB = Math.abs(sumas[0] + (b.equipo === 0 ? b.evaluacion : 0) - (sumas[1] + (b.equipo === 1 ? b.evaluacion : 0)));
-      return difA - difB || b.evaluacion - a.evaluacion;
+      return difA - difB;
     });
 
     for (const d of opciones) {
@@ -348,7 +408,7 @@ function buscarOptimos(ctx: ContextoBusqueda): { imp: number; dif: number; total
   }
 
   dfs(0);
-  return { imp: mejor.imp, dif: mejor.dif, total: mejor.total, soluciones };
+  return { metricas: mejor, soluciones };
 }
 
 function topePorLinea(tamano: number): number[] {
@@ -445,7 +505,7 @@ export function generarAlineacion(jugadores: Jugador[], opts: OpcionesGeneracion
   // Tamaños posibles de cada equipo: difieren en a lo sumo 1.
   const tamanosPosibles: Array<[number, number]> = n % 2 === 0 ? [[n / 2, n / 2]] : [[Math.floor(n / 2), Math.ceil(n / 2)], [Math.ceil(n / 2), Math.floor(n / 2)]];
 
-  let mejorGlobal: { imp: number; dif: number; total: number } | null = null;
+  let mejorGlobal: MetricasSolucion | null = null;
   let solucionesOptimas: Decision[][] = [];
   for (const tamano of tamanosPosibles) {
     const claves: [Set<string>, Set<string>] = [
@@ -465,10 +525,10 @@ export function generarAlineacion(jugadores: Jugador[], opts: OpcionesGeneracion
     };
     const resultado = buscarOptimos(ctx);
     if (resultado.soluciones.length === 0) continue;
-    if (mejorGlobal === null || esMejor(resultado.imp, resultado.dif, resultado.total, mejorGlobal.imp, mejorGlobal.dif, mejorGlobal.total)) {
-      mejorGlobal = { imp: resultado.imp, dif: resultado.dif, total: resultado.total };
+    if (mejorGlobal === null || compararSoluciones(resultado.metricas, mejorGlobal) < 0) {
+      mejorGlobal = resultado.metricas;
       solucionesOptimas = resultado.soluciones;
-    } else if (resultado.imp === mejorGlobal.imp && resultado.dif === mejorGlobal.dif && resultado.total === mejorGlobal.total) {
+    } else if (mismasMetricas(resultado.metricas, mejorGlobal)) {
       for (const s of resultado.soluciones) {
         if (solucionesOptimas.length < MAX_SOLUCIONES_OPTIMAS) solucionesOptimas.push(s);
       }
