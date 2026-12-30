@@ -79,6 +79,6 @@ Flujo habitual: `Propuesta` → `Aprobada` → `En desarrollo` → `Terminada`. 
 
 | ID | Historia | Estado | Archivo |
 |---|---|---|---|
-| HU-NAV-01 | Página de inicio con actividad | Propuesta | [20261230-HU-NAV-01.md](20261230-HU-NAV-01.md) |
-| HU-NAV-02 | Página de ligas como directorio | Propuesta | [20261230-HU-NAV-02.md](20261230-HU-NAV-02.md) |
-| HU-NAV-03 | Agrupación por día e indicios visuales en las tarjetas | Propuesta | [20261230-HU-NAV-03.md](20261230-HU-NAV-03.md) |
+| HU-NAV-01 | Página de inicio con actividad | Terminada | [20261230-HU-NAV-01.md](20261230-HU-NAV-01.md) |
+| HU-NAV-02 | Página de ligas como directorio | Terminada | [20261230-HU-NAV-02.md](20261230-HU-NAV-02.md) |
+| HU-NAV-03 | Agrupación por día e indicios visuales en las tarjetas | Terminada | [20261230-HU-NAV-03.md](20261230-HU-NAV-03.md) |
