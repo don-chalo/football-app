@@ -15,6 +15,7 @@ import { useWakeLock } from "../hooks/useWakeLock";
 import { useNombresEquiposPartido, useNombresJugadoresPartido } from "../hooks/useNombres";
 import { usePolling } from "../hooks/usePolling";
 import { formatoFechaCorta } from "../utils/fecha";
+import { EQUIPO_SIN_NOMBRE } from "../utils/compartir";
 
 export function PartidoManagePage(): JSX.Element {
   const { id = "" } = useParams();
@@ -40,8 +41,13 @@ export function PartidoManagePage(): JSX.Element {
   return (
     <div className="flex flex-col gap-2">
       <Title>
-        <h1 className="text-lg font-bold">
-          {(mapaEquipos.get(p.localId) ?? "?").toUpperCase()} {p.marcador.local} - {p.marcador.visita} {(mapaEquipos.get(p.visitaId) ?? "?").toUpperCase()}
+        {/* Igual que en PartidoPage (Figura-Fondo, punto 5): el marcador
+            es la figura (text-4xl font-bold); los nombres son fondo
+            (text-base font-medium, sin mayúsculas). */}
+        <h1 className="text-neutral-800">
+          <span className="text-base font-medium">{mapaEquipos.get(p.localId) ?? EQUIPO_SIN_NOMBRE}</span>{" "}
+          <span className="inline-block align-middle whitespace-nowrap text-4xl font-bold tabular-nums leading-none">{p.marcador.local} - {p.marcador.visita}</span>{" "}
+          <span className="text-base font-medium">{mapaEquipos.get(p.visitaId) ?? EQUIPO_SIN_NOMBRE}</span>
         </h1>
         <Badge tono={tonoPorEstado(p.estado)} pulso={p.estado === "en_juego"}>{p.estado}</Badge>
       </Title>
@@ -52,7 +58,16 @@ export function PartidoManagePage(): JSX.Element {
           </p>
         ) : null}
       </div>
-      <div className="flex items-center justify-between gap-2 mb-2">
+      {/* Igual que en PartidoPage: fecha + compartir en una sola fila
+          secundaria alineada a la izquierda (flex-wrap: en pantallas
+          angostas el botón baja alineado a la izquierda). Sin
+          justify-between: el vacío ya no queda entre la fecha y el
+          botón ni este se empuja al extremo derecho; queda a la
+          derecha (fin de línea), con separación fija gap-x-4. Sin
+          mb-2 suelto, que competía con el gap-2 del padre
+          (Proximidad). Si BotonCompartir devuelve null, la fila
+          colapsa a solo la fecha. */}
+      <div className="flex flex-wrap items-center justify-start gap-x-4 gap-y-2">
         <p className="text-sm text-neutral-800">
           <span>
             {(p.fase && " · ") || ""}

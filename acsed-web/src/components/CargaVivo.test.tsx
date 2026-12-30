@@ -742,9 +742,9 @@ describe("CargaVivo MVP", () => {
     expect(screen.queryByRole("button", { name: "Marcar MVP" })).not.toBeInTheDocument();
   });
 
-  it("muestra la marca ⭐ MVP en el jugador MVP", () => {
+  it("muestra la marca ★ MVP en el jugador MVP", () => {
     renderMvp({ estado: "finalizado", mvp: "j1", fetchMock: mockMvp() });
-    expect(screen.getByText(/⭐ MVP/)).toBeInTheDocument();
+    expect(screen.getByText(/★ MVP/)).toBeInTheDocument();
   });
 
   it("'Quitar MVP' envía PUT con jugadorId null", async () => {

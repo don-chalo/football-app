@@ -324,7 +324,7 @@ export function CargaVivo({ partidoId, estadoPartido, localId, visitaId, convoca
                       className={`min-h-13 flex flex-1 items-center justify-between gap-2 rounded-lg bg-neutral-50 border border-neutral-200 px-3 text-left font-medium active:bg-cancha-100${ausente ? " opacity-60" : ""} disabled:opacity-60`}
                     >
                       <span className="min-w-0 wrap-break-words">
-                        <span>{nombreJugador(c.jugadorId)}</span>
+                        <span className="mr-1">{nombreJugador(c.jugadorId)}</span>
                         {ausente ? <span> (ausente)</span> : null}
                         { c.jugadorId === mvpJugadorId && <MVPIndicator /> }
                       </span>

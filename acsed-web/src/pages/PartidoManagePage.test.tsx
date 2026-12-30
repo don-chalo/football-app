@@ -307,7 +307,7 @@ describe("finalizar con confirmacion", () => {
   });
 });
 
-describe("compartir por WhatsApp en gestión", () => {
+describe("compartir en gestión", () => {
   beforeEach(() => {
     vi.unstubAllGlobals();
   });
@@ -345,17 +345,33 @@ describe("compartir por WhatsApp en gestión", () => {
     vi.stubGlobal("fetch", fetchMock);
     renderPage();
 
-    const btn = await screen.findByRole("link", { name: "Compartir por WhatsApp" });
+    const btn = await screen.findByRole("link", { name: "Compartir" });
     expect(btn.getAttribute("href") ?? "").toContain("https://wa.me/?text=");
     expect(btn.querySelector("svg")).not.toBeNull();
-    expect(btn.closest("div.flex.items-center.justify-between")?.textContent).toContain("Fecha de juego:");
+    // Igual que en PartidoPage: fecha + compartir en la fila
+    // secundaria justify-start (no justify-between, que empujaba el
+    // botón al extremo derecho dejando el vacío en el medio), con
+    // separación fija gap-x-4 y flex-wrap para pantallas angostas.
+    const filaSecundaria = btn.closest("div.flex.flex-wrap.justify-start");
+    expect(filaSecundaria?.textContent).toContain("Fecha de juego:");
+    expect(filaSecundaria?.className).toContain("gap-x-4");
+    expect(filaSecundaria?.className).not.toContain("justify-between");
+    // Consistencia con PartidoPage: el marcador es la figura (text-4xl
+    // font-bold) y los nombres de los equipos son fondo (font-medium).
+    const h1 = screen.getByRole("heading", { level: 1 });
+    expect(h1.textContent).toContain("Alfa 2 - 1 Beta");
+    const spans = h1.querySelectorAll("span");
+    expect(spans[0]?.className).toContain("font-medium");
+    expect(spans[1]?.className).toContain("text-4xl");
+    expect(spans[1]?.className).toContain("font-bold");
+    expect(spans[2]?.className).toContain("font-medium");
     vi.unstubAllGlobals();
   });
 
   it("en programado muestra el botón y en suspendido no", async () => {
     vi.stubGlobal("fetch", mockFetch());
     renderPage();
-    const btn = await screen.findByRole("link", { name: "Compartir por WhatsApp" });
+    const btn = await screen.findByRole("link", { name: "Compartir" });
     const href = btn.getAttribute("href") ?? "";
     expect(href).toContain(encodeURIComponent("ALFA vs BETA"));
     // HU-CMP-01: el detalle de gestión ya trae Juan convocado en Alfa y Beta sin alineación.
@@ -368,7 +384,7 @@ describe("compartir por WhatsApp en gestión", () => {
     vi.stubGlobal("fetch", mockFetch("suspendido"));
     renderPage();
     expect(await screen.findByText("Convocatoria y goles")).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Compartir por WhatsApp" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Compartir" })).not.toBeInTheDocument();
     vi.unstubAllGlobals();
   });
 });

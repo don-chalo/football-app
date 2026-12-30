@@ -84,8 +84,10 @@ describe("convocatoria en detalle", () => {
     renderDetalle();
 
     expect(await screen.findByText("Convocatoria")).toBeInTheDocument();
-    expect(screen.getByText("Alfa")).toBeInTheDocument();
-    expect(screen.getByText("Beta")).toBeInTheDocument();
+    // Alfa/Beta también están en el h1 (spans propios tras el punto 5):
+    // se busca el subtítulo de la columna de convocatoria (heading h3).
+    expect(screen.getByRole("heading", { level: 3, name: "Alfa" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 3, name: "Beta" })).toBeInTheDocument();
     expect(screen.getByText("Juan")).toBeInTheDocument();
     expect(screen.getByText("Pedro")).toBeInTheDocument();
     expect(screen.getByText("Convocatoria").compareDocumentPosition(screen.getByText("Goleadores"))).toBe(
@@ -105,8 +107,8 @@ describe("convocatoria en detalle", () => {
     renderDetalle();
 
     expect(await screen.findByText("Luis")).toBeInTheDocument();
-    expect(screen.getByText("(ausente)")).toBeInTheDocument();
-    expect(screen.getByText("Luis").closest("li")?.className).toContain("text-stone-400");
+    expect(screen.getByText("Ausente")).toBeInTheDocument();
+    expect(screen.getByText("Luis").closest("li")?.className).toContain("text-stone-600");
     vi.unstubAllGlobals();
   });
 
@@ -152,7 +154,7 @@ describe("convocatoria en detalle", () => {
   });
 });
 
-describe("compartir por WhatsApp", () => {
+describe("compartir", () => {
   beforeEach(() => {
     vi.unstubAllGlobals();
   });
@@ -173,13 +175,94 @@ describe("compartir por WhatsApp", () => {
     vi.stubGlobal("fetch", mockFetch(finalizado()));
     renderDetalle();
 
-    const btn = await screen.findByRole("link", { name: "Compartir por WhatsApp" });
+    const btn = await screen.findByRole("link", { name: "Compartir" });
     const href = btn.getAttribute("href") ?? "";
     expect(href.startsWith("https://wa.me/?text=")).toBe(true);
     expect(href).toContain(encodeURIComponent("ALFA 2 - 1 BETA"));
     expect(btn.getAttribute("target")).toBe("_blank");
     expect(btn.querySelector("svg")).not.toBeNull();
-    expect(btn.closest("div.flex.items-center.justify-between")?.textContent).toContain("Fecha de juego:");
+    // Fecha + compartir comparten la fila secundaria (justify-start,
+    // sin fila propia de ancho completo con justify-end): el botón
+    // queda pegado a la fecha, con el vacío a la derecha. La
+    // separación información/acción se mantiene por Similitud y
+    // Figura-Fondo (pill relleno vs texto neutro) y el gap-x-4 fijo,
+    // no por extremos opuestos ni por un bloque aparte.
+    const filaSecundaria = btn.closest("div.flex.flex-wrap.justify-start");
+    expect(filaSecundaria).not.toBeNull();
+    expect(filaSecundaria?.textContent).toContain("Fecha de juego:");
+    expect(filaSecundaria?.className).toContain("gap-x-4");
+    // Pero no está en el grupo del marcador (gap-1): penales/marcador
+    // siguen separados de la fila secundaria.
+    expect(btn.closest("div.flex.flex-col.gap-1")).toBeNull();
+    vi.unstubAllGlobals();
+  });
+
+  it("penales junto al marcador y fecha separada (proximidad)", async () => {
+    const det = { ...finalizado(), penalesLocal: 4, penalesVisita: 2 };
+    vi.stubGlobal("fetch", mockFetch(det));
+    renderDetalle();
+
+    const penales = await screen.findByText("Penales: 4-2");
+    // Mismo grupo estrecho (gap-1) que el marcador: los penales son parte del resultado.
+    // (Estructural, no textContent: este concatena h1 + Badge + penales sin separadores.)
+    const titulo = screen.getByRole("heading", { level: 1 });
+    // Similitud: los equipos se muestran igual que en la convocatoria (sin mayúsculas).
+    expect(titulo.textContent).toContain("Alfa");
+    expect(titulo.textContent).toContain("Beta");
+    const grupoMarcador = titulo.closest("div.flex.flex-col.gap-1");
+    expect(grupoMarcador).not.toBeNull();
+    expect(grupoMarcador?.contains(penales)).toBe(true);
+    expect(grupoMarcador?.textContent).not.toContain("Fecha de juego:");
+    // La fecha es información aparte: no está en el grupo del marcador
+    // (sí comparte la fila secundaria con el botón, separada de este
+    // por gap-x-4 y por el pill relleno vs texto neutro).
+    expect(screen.getByText("Fecha de juego:").closest("div.flex.flex-col.gap-1")).toBeNull();
+    vi.unstubAllGlobals();
+  });
+
+  it("cierre: botón con texto visible y nombres desconocidos nombrados en palabras", async () => {
+    const base = mockFetch(finalizado());
+    vi.stubGlobal("fetch", vi.fn(async (url: unknown) => {
+      // e2/j2 no vienen en los catálogos: cargaron, pero el dato falta.
+      if (String(url).endsWith("/equipos/buscar")) return new Response(JSON.stringify([{ id: "e1", nombre: "Alfa" }]), { status: 200 });
+      if (String(url).endsWith("/jugadores/buscar")) return new Response(JSON.stringify([{ id: "j1", nombre: "Juan" }]), { status: 200 });
+      return base(url);
+    }));
+    renderDetalle();
+
+    const btn = await screen.findByRole("link", { name: "Compartir" });
+    // Cierre: el botón se entiende sin reconocer el logo.
+    expect(btn.textContent).toContain("Compartir");
+    expect(btn.querySelector("svg")).not.toBeNull();
+    // Cierre: dato ausente nombrado en palabras, sin "?" suelto en la página.
+    // El título concatena equipos y marcador en varios nodos: se chequea textContent.
+    expect(await screen.findByRole("heading", { level: 1 })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("Equipo sin nombre");
+    expect(screen.getAllByText("Jugador sin nombre").length).toBeGreaterThan(0);
+    expect(document.body.textContent).not.toContain("?");
+    // Y tampoco en el mensaje a compartir.
+    const href = btn.getAttribute("href") ?? "";
+    expect(href).toContain(encodeURIComponent("EQUIPO SIN NOMBRE"));
+    expect(href).toContain(encodeURIComponent("Jugador sin nombre"));
+    expect(href).not.toContain("%3F"); // "?" codificado
+    expect(href).not.toContain("%E2%80%A6"); // "…" codificado
+    vi.unstubAllGlobals();
+  });
+
+  it("cierre: si la liga no carga, el enlace no filtra \"…\" ni \"?\"", async () => {
+    const base = mockFetch(finalizado());
+    vi.stubGlobal("fetch", vi.fn(async (url: unknown) => {
+      if (String(url).endsWith("/ligas/l1")) return new Response("boom", { status: 500 });
+      return base(url);
+    }));
+    renderDetalle();
+
+    const btn = await screen.findByRole("link", { name: "Compartir" });
+    const href = btn.getAttribute("href") ?? "";
+    expect(href).toContain(encodeURIComponent("ALFA 2 - 1 BETA"));
+    expect(href).not.toContain("%3F");
+    expect(href).not.toContain("%E2%80%A6");
+    expect(href).not.toContain(encodeURIComponent("Apertura"));
     vi.unstubAllGlobals();
   });
 
@@ -187,7 +270,7 @@ describe("compartir por WhatsApp", () => {
     vi.stubGlobal("fetch", mockFetch(detalle([])));
     renderDetalle();
 
-    const btn = await screen.findByRole("link", { name: "Compartir por WhatsApp" });
+    const btn = await screen.findByRole("link", { name: "Compartir" });
     expect(btn.getAttribute("href") ?? "").toContain(encodeURIComponent("EN VIVO"));
     vi.unstubAllGlobals();
   });
@@ -198,7 +281,7 @@ describe("compartir por WhatsApp", () => {
     vi.stubGlobal("fetch", mockFetch(prog));
     renderDetalle();
 
-    const btn = await screen.findByRole("link", { name: "Compartir por WhatsApp" });
+    const btn = await screen.findByRole("link", { name: "Compartir" });
     const href = btn.getAttribute("href") ?? "";
     expect(href).toContain(encodeURIComponent("Alineación:"));
     expect(href).toContain(encodeURIComponent("*ALFA:*\n- Juan"));
@@ -211,7 +294,7 @@ describe("compartir por WhatsApp", () => {
     vi.stubGlobal("fetch", mockFetch(sinConv));
     renderDetalle();
 
-    const btnSin = await screen.findByRole("link", { name: "Compartir por WhatsApp" });
+    const btnSin = await screen.findByRole("link", { name: "Compartir" });
     expect(btnSin.getAttribute("href") ?? "").toContain(encodeURIComponent("Sin alineación"));
     vi.unstubAllGlobals();
     cleanup();
@@ -223,7 +306,7 @@ describe("compartir por WhatsApp", () => {
     vi.stubGlobal("fetch", mockFetch(prog));
     renderDetalle();
 
-    const btn = await screen.findByRole("link", { name: "Compartir por WhatsApp" });
+    const btn = await screen.findByRole("link", { name: "Compartir" });
     expect(btn.getAttribute("href") ?? "").toContain(encodeURIComponent("ALFA vs BETA"));
     vi.unstubAllGlobals();
     cleanup();
@@ -234,7 +317,7 @@ describe("compartir por WhatsApp", () => {
     renderDetalle();
 
     expect(await screen.findByText("Cronología")).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Compartir por WhatsApp" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Compartir" })).not.toBeInTheDocument();
     vi.unstubAllGlobals();
   });
 
@@ -276,16 +359,16 @@ describe("MVP en la card de convocatoria (HU-MVP-02)", () => {
     vi.unstubAllGlobals();
   });
 
-  it("muestra ⭐ MVP junto al jugador MVP en partido finalizado", async () => {
+  it("muestra ★ MVP junto al jugador MVP en partido finalizado", async () => {
     const det = { ...detalle([convocatoria("c1", "j1", "e1", "convocado"), convocatoria("c2", "j2", "e2", "convocado")]), estado: "finalizado" as const, mvpJugadorId: "j2" };
     vi.stubGlobal("fetch", mockFetch(det));
     renderDetalle();
 
     expect(await screen.findByText("Pedro")).toBeInTheDocument();
-    const badges = screen.getAllByText(/⭐ MVP/);
+    const badges = screen.getAllByText(/★ MVP/);
     expect(badges).toHaveLength(1);
-    expect(screen.getByText("Pedro").closest("li")?.textContent).toContain("⭐ MVP");
-    expect(screen.getByText("Juan").closest("li")?.textContent).not.toContain("⭐ MVP");
+    expect(screen.getByText("Pedro").closest("li")?.textContent).toContain("★ MVP");
+    expect(screen.getByText("Juan").closest("li")?.textContent).not.toContain("★ MVP");
     vi.unstubAllGlobals();
   });
 
@@ -295,7 +378,7 @@ describe("MVP en la card de convocatoria (HU-MVP-02)", () => {
     renderDetalle();
 
     expect(await screen.findByText("Pedro")).toBeInTheDocument();
-    expect(screen.queryByText(/⭐ MVP/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/★ MVP/)).not.toBeInTheDocument();
     vi.unstubAllGlobals();
   });
 
@@ -305,7 +388,72 @@ describe("MVP en la card de convocatoria (HU-MVP-02)", () => {
     renderDetalle();
 
     expect(await screen.findByText("Pedro")).toBeInTheDocument();
-    expect(screen.queryByText(/⭐ MVP/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/★ MVP/)).not.toBeInTheDocument();
+    vi.unstubAllGlobals();
+  });
+});
+
+describe("similitud (punto 2)", () => {
+  beforeEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("escala tipografica, equipos con un solo tratamiento y marcas con un solo sistema", async () => {
+    const det = {
+      ...detalle([
+        convocatoria("c1", "j1", "e1", "convocado"),
+        convocatoria("c2", "j2", "e2", "convocado"),
+        convocatoria("c3", "j3", "e1", "ausente"),
+      ]),
+      estado: "finalizado" as const,
+      mvpJugadorId: "j2",
+      marcador: { local: 2, visita: 1 },
+      eventos: [
+        { id: "e1", partidoId: "p1", jugadorId: "j1", equipoId: "e1", tipo: "gol" as const, minuto: 23, createdBy: null, createdAt: null },
+        { id: "e2", partidoId: "p1", jugadorId: "j2", equipoId: "e2", tipo: "autogol" as const, minuto: 67, createdBy: null, createdAt: null },
+      ],
+    };
+    vi.stubGlobal("fetch", mockFetch(det));
+    renderDetalle();
+
+    await screen.findByText("Convocatoria");
+    // Escala: titulo > seccion > subtitulo, sin negritas iguales en los tres niveles.
+    // Figura-Fondo: el marcador (span dentro del h1) es la figura; los
+    // nombres de los equipos son fondo. El h1 ya no concentra el peso.
+    expect(screen.getByRole("heading", { level: 1 }).className).not.toContain("font-bold");
+    // Spans del h1: [equipo local, marcador, equipo visita].
+    const spans = screen.getByRole("heading", { level: 1 }).querySelectorAll("span");
+    expect(spans[0]?.className).toContain("font-medium");
+    expect(spans[1]?.className).toContain("text-4xl");
+    expect(spans[1]?.className).toContain("font-bold");
+    expect(spans[1]?.textContent).toContain("2 - 1");
+    expect(spans[2]?.className).toContain("font-medium");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("Alfa 2 - 1 Beta");
+    for (const nombre of ["Convocatoria", "Goleadores", "Cronología"]) {
+      const h = screen.getByRole("heading", { level: 2, name: nombre });
+      expect(h.className).toContain("text-base");
+      expect(h.className).toContain("font-semibold");
+      expect(h.className).not.toContain("font-bold");
+    }
+    for (const nombre of ["Alfa", "Beta", "Autogoles"]) {
+      const h = screen.getByRole("heading", { level: 3, name: nombre });
+      expect(h.className).toContain("text-sm");
+      expect(h.className).toContain("font-semibold");
+    }
+    // Un solo tratamiento de equipos: el titulo no usa mayusculas.
+    expect(screen.getByRole("heading", { level: 1 }).textContent).not.toContain("ALFA");
+    // Goleadores y autogoles: listas hermanas con el mismo comportamiento (list-inside).
+    const ordenadas = document.querySelectorAll("ol");
+    expect(ordenadas).toHaveLength(2);
+    expect(ordenadas[0]?.className).toBe(ordenadas[1]?.className);
+    expect(ordenadas[0]?.className).toContain("list-inside");
+    // Un solo sistema de marcas especiales: Ausente y MVP son el mismo <Badge>
+    // (misma forma/tamaño, distinto tono segun significado).
+    const marcaAusente = screen.getByText("Ausente");
+    const marcaMVP = screen.getByText(/★ MVP/);
+    for (const marca of [marcaAusente, marcaMVP]) {
+      expect(marca.className).toContain("inline-block text-xs px-2 py-1 rounded-full");
+    }
     vi.unstubAllGlobals();
   });
 });
@@ -322,7 +470,7 @@ describe("estados de carga y error de nombres", () => {
       return base(url);
     }));
     renderDetalle();
-    expect(await screen.findByText("Cargando...")).toBeInTheDocument();
+    expect(await screen.findByText("Cargando nombres de equipos y jugadores…")).toBeInTheDocument();
     expect(screen.queryByText("Alfa")).not.toBeInTheDocument();
   });
 

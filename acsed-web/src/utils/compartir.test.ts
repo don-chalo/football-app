@@ -281,6 +281,33 @@ describe("alineación en programado (HU-CMP-01)", () => {
   });
 });
 
+describe("cierre (punto 4): sin \" ? \" ni \"…\" en el texto a compartir", () => {
+  it("sin liga (carga pendiente o error) omite la liga y deja solo la fecha", () => {
+    const texto = textoResultado(detalle([evento({ jugadorId: "j1", tipo: "gol", minuto: 23 })], false), { ...nombres, liga: null }, ORIGIN);
+    expect(texto).not.toContain("?");
+    expect(texto).not.toContain("…");
+    expect(texto).not.toContain("Apertura");
+    // La segunda línea es solo la fecha, sin separador huérfano.
+    expect(texto.split("\n")[1]).not.toContain("·");
+    expect(texto.split("\n")[1]).toMatch(/\d{2}\/\d{2}\/\d{4}/);
+  });
+
+  it("nombres desconocidos se nombran en palabras", () => {
+    const sinNombres = { equipos: new Map<string, string>(), jugadores: new Map<string, string>(), liga: "Apertura" };
+    const texto = textoResultado(detalle([evento({ jugadorId: "j1", tipo: "gol", minuto: 23 })], false), sinNombres, ORIGIN);
+    expect(texto).toContain("EQUIPO SIN NOMBRE");
+    expect(texto).toContain("Jugador sin nombre");
+    expect(texto).not.toContain("?");
+  });
+
+  it("gol sin minuto no deja \"?\" entre paréntesis", () => {
+    const d = detalle([evento({ jugadorId: "j1", tipo: "gol", minuto: 23 }), evento({ jugadorId: "j1", tipo: "gol" })], false);
+    const texto = textoResultado(d, nombres, ORIGIN);
+    expect(texto).toContain("- 2 Juan: (23')");
+    expect(texto).not.toContain("?");
+  });
+});
+
 describe("compartir con eventos de solo marcador (HU-SMR-01)", () => {
   it("un gol sin jugador no genera autor: se cuenta como 'Solo marcador' y no aparece por nombre", () => {
     const sinJugador: Evento = { id: "sj", partidoId: "p1", jugadorId: null, equipoId: "e2", tipo: "gol", minuto: 45, createdBy: null, createdAt: null };

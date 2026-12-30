@@ -38,7 +38,7 @@ export function Title({ children, conVolver = true }: { children: ReactNode; con
   );
 }
 
-export type Tono = "neutro" | "cancha" | "energia" | "marcador";
+export type Tono = "neutro" | "cancha" | "energia" | "marcador" | "peligro";
 
 /** Color semántico para el estado de un partido. */
 export function tonoPorEstado(estado: string): Tono {
@@ -67,13 +67,28 @@ export function Badge({ children, tono = "neutro", pulso = false }: { children: 
     tono === "cancha"
       ? "bg-cancha-600 text-white"
       : tono === "energia"
-        ? "bg-energia-400 text-cancha-950 font-bold"
+        ? "bg-energia-400 text-cancha-950"
         : tono === "marcador"
           ? "bg-marcador-100 text-marcador-700"
-          : "bg-cancha-950/10 text-cancha-950";
+          : tono === "peligro"
+            ? "bg-red-600 text-white"
+            : "bg-cancha-950/10 text-cancha-950";
   return (
     <span className={`inline-block text-xs px-2 py-1 rounded-full ${estilos}${pulso ? " animate-pulse" : ""}`}>{children}</span>
   );
+}
+
+/**
+ * Encabezados de sección (h2): un solo peso en toda la página.
+ * Escala tipográfica: marcador del h1 (text-4xl font-bold) > sección > subtítulo.
+ */
+export function SectionHeading({ children, className = "" }: { children: ReactNode; className?: string }): JSX.Element {
+  return <h2 className={`text-base font-semibold mb-2 ${className}`}>{children}</h2>;
+}
+
+/** Subtítulos (h3): equipos, autogoles, etc. Un solo peso en toda la página. */
+export function SubHeading({ children, className = "" }: { children: ReactNode; className?: string }): JSX.Element {
+  return <h3 className={`text-sm font-semibold mb-1 ${className}`}>{children}</h3>;
 }
 
 /** Chevron visible siempre que indica que la tarjeta es un enlace. Solo usar dentro de un <Link>. */
@@ -82,7 +97,7 @@ export function IndicioEnlace(): JSX.Element {
 }
 
 export function Loading({ texto = "Cargando..." }: { texto?: string }): JSX.Element {
-  return <p className="py-8 text-center text-cancha-950/60">{texto}</p>;
+  return <p className="py-8 text-center text-cancha-950/75">{texto}</p>;
 }
 
 export function SkeletonFilas({ filas = 3 }: { filas?: number }): JSX.Element {
@@ -109,7 +124,7 @@ export function ErrorMsg({ error, onRetry }: { error: unknown; onRetry?: () => v
 }
 
 export function Empty({ texto }: { texto: string }): JSX.Element {
-  return <p className="py-8 text-center text-cancha-950/60">{texto}</p>;
+  return <p className="py-8 text-center text-cancha-950/75">{texto}</p>;
 }
 
 export function ActorLine({ createdBy, createdAt }: { createdBy: { username: string } | null; createdAt: string | null }): JSX.Element {
