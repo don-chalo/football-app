@@ -1,4 +1,5 @@
-import { Badge, Card, tonoPorEstado } from "./ui";
+import { Badge, Card, IndicioEnlace, tonoPorEstado, etiquetaPorEstado } from "./ui";
+import { formatoHora } from "../utils/fecha";
 
 interface PartidoRowProps {
   id: string;
@@ -13,19 +14,21 @@ interface PartidoRowProps {
   marcador: { local: number; visita: number };
   mapaEquipos: Map<string, string>;
   ligaNombre?: string;
+  /** Cuando es true, la línea secundaria muestra solo la hora (la fecha la da el encabezado de grupo). */
+  soloHora?: boolean;
 }
 
 export function PartidoCard(partido: PartidoRowProps) {
   const secundaria = [
     partido.ligaNombre || null,
     partido.fase || null,
-    partido.fecha.slice(0, 10) || null,
+    (partido.soloHora ? formatoHora(partido.fecha) : partido.fecha.slice(0, 10)) || null,
     partido.penalesLocal !== null && partido.penalesVisita !== null
       ? `Penales ${String(partido.penalesLocal)}-${String(partido.penalesVisita)}`
       : null,
   ].filter((x) => x !== null).join(" · ");
   return <Card className={partido.estado === "suspendido" ? "opacity-60" : ""}>
-    <div className="flex items-start justify-between gap-2 min-h-11">
+    <div className="flex items-center justify-between gap-2 min-h-11">
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline justify-between gap-2">
           <span className="min-w-0 truncate font-bold">{partido.mapaEquipos.get(partido.localId) ?? "?"}</span>
@@ -39,9 +42,10 @@ export function PartidoCard(partido: PartidoRowProps) {
           {secundaria ? (
             <p className="text-xs text-neutral-600 mt-1">{secundaria}</p>
           ) : null}
-          <Badge tono={tonoPorEstado(partido.estado)} pulso={partido.estado === "en_juego"}>{partido.estado}</Badge>
+          <Badge tono={tonoPorEstado(partido.estado)} pulso={partido.estado === "en_juego"}>{etiquetaPorEstado(partido.estado)}</Badge>
         </div>
       </div>
+      <IndicioEnlace />
     </div>
   </Card>;
 }

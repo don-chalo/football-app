@@ -3,6 +3,19 @@ import { Link } from "react-router-dom";
 import { services } from "../api/services";
 import { PartidoCard } from "../components/PartidoCard";
 import { Empty, ErrorMsg, SkeletonFilas, Title } from "../components/ui";
+
+function claveDiaLocal(iso: string): string {
+  const f = new Date(iso);
+  return `${String(f.getFullYear())}-${String(f.getMonth() + 1).padStart(2, "0")}-${String(f.getDate()).padStart(2, "0")}`;
+}
+
+function etiquetaDia(clave: string): string {
+  const partes = clave.split("-").map(Number);
+  const anio = partes[0] ?? 0;
+  const mes = partes[1] ?? 1;
+  const dia = partes[2] ?? 1;
+  return new Date(anio, mes - 1, dia).toLocaleDateString("es", { weekday: "long", day: "numeric", month: "long" });
+}
 import { useMapaEquipos } from "../hooks/useNombres";
 import { usePartidosTodas } from "../hooks/usePartidosTodas";
 import { usePolling } from "../hooks/usePolling";
@@ -40,20 +53,33 @@ export function InicioPage(): JSX.Element {
             En juego ahora
           </h2>
           {enJuego.map((p) => (
-            <Link key={p.id} to={`/partidos/${p.id}`}>
+            <Link key={p.id} to={`/partidos/${p.id}`} className="group">
               <PartidoCard {...p} mapaEquipos={mapaEquipos} ligaNombre={nombresLigas.get(p.ligaId)} />
             </Link>
           ))}
         </div>
       ) : null}
       {proximos.length > 0 ? (
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-4">
           <h2 className="font-bold">Próximos partidos</h2>
-          {proximos.map((p) => (
-            <Link key={p.id} to={`/partidos/${p.id}`}>
-              <PartidoCard {...p} mapaEquipos={mapaEquipos} ligaNombre={nombresLigas.get(p.ligaId)} />
-            </Link>
-          ))}
+          {Object.entries(
+            proximos.reduce<Record<string, typeof proximos>>((acc, p) => {
+              const clave = claveDiaLocal(p.fecha);
+              (acc[clave] ??= []).push(p);
+              return acc;
+            }, {}),
+          )
+            .sort(([a], [b]) => a.localeCompare(b))
+            .map(([clave, grupo]) => (
+              <div key={clave} className="flex flex-col gap-2">
+                <h3 className="font-bold capitalize">{etiquetaDia(clave)}</h3>
+                {grupo.map((p) => (
+                  <Link key={p.id} to={`/partidos/${p.id}`} className="group">
+                    <PartidoCard {...p} mapaEquipos={mapaEquipos} ligaNombre={nombresLigas.get(p.ligaId)} soloHora />
+                  </Link>
+                ))}
+              </div>
+            ))}
         </div>
       ) : null}
     </div>

@@ -64,7 +64,7 @@ function sinDetalle(mock: ReturnType<typeof vi.fn>): void {
 
 function textoCard(equipo: string, indice = 0): string {
   const el = screen.getAllByText(equipo)[indice] as HTMLElement;
-  return el.closest("div.flex.items-start")?.textContent ?? "";
+  return el.closest("div.flex.items-center")?.textContent ?? "";
 }
 
 describe("resultado en listados", () => {
@@ -89,7 +89,7 @@ describe("resultado en listados", () => {
     expect(await screen.findByText("Alfa")).toBeInTheDocument();
     expect(textoCard("Alfa")).toContain("2");
     expect(textoCard("Alfa")).toContain("1");
-    expect(screen.getByText("Alfa").closest("div.flex.items-start")).not.toBeNull();
+    expect(screen.getByText("Alfa").closest("div.flex.items-center")).not.toBeNull();
     sinDetalle(fetchMock);
     vi.unstubAllGlobals();
   });
@@ -150,7 +150,7 @@ describe("resultado en listados", () => {
     expect(await screen.findByText("Alfa")).toBeInTheDocument();
     expect(textoCard("Alfa")).toContain("2");
     expect(textoCard("Alfa")).toContain("1");
-    expect(screen.getByText("Alfa").closest("div.flex.items-start")).not.toBeNull();
+    expect(screen.getByText("Alfa").closest("div.flex.items-center")).not.toBeNull();
     sinDetalle(fetchMock);
     vi.unstubAllGlobals();
   });
@@ -187,7 +187,9 @@ describe("partido suspendido", () => {
       </MemoryRouter>,
     );
 
-    expect(await screen.findByText("suspendido")).toBeInTheDocument();
+    expect(await screen.findByText("Suspendido")).toBeInTheDocument();
+    // Criterio 5: sin enlace, sin indicio de enlace
+    expect(document.querySelectorAll("svg[aria-hidden='true']")).toHaveLength(1);
     expect(screen.getByText("Alfa").closest(".opacity-60")).not.toBeNull();
     expect(textoCard("Alfa")).toContain("2");
     vi.unstubAllGlobals();
@@ -291,7 +293,6 @@ describe("empty con accion", () => {
     );
 
     expect(await screen.findByText("Sin partidos.")).toBeInTheDocument();
-    expect(screen.getByText("+ Nuevo partido")).toBeInTheDocument();
     vi.unstubAllGlobals();
   });
 

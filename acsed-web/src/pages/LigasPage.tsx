@@ -2,7 +2,7 @@ import { useEffect, useState, type JSX } from "react";
 import { Link } from "react-router-dom";
 import { services } from "../api/services";
 import type { Liga } from "../api/types";
-import { Badge, Card, Empty, ErrorMsg, SkeletonFilas, Title } from "../components/ui";
+import { Badge, Card, Empty, ErrorMsg, IndicioEnlace, SkeletonFilas, Title } from "../components/ui";
 
 export function LigasPage(): JSX.Element {
   const [data, setData] = useState<Liga[] | null>(null);
@@ -44,12 +44,13 @@ export function LigasPage(): JSX.Element {
       </Title>
       <div className="flex flex-col gap-2">
         {data.map((l) => (
-          <Link key={l.id} to={`/ligas/${l.id}`}>
+          <Link key={l.id} to={`/ligas/${l.id}`} className="group">
             <Card>
               <div className="flex items-center justify-between min-h-11 gap-2">
                 <span className="font-bold">{l.nombre}</span>
-                <span className="min-w-24 shrink-0 flex flex-col items-end justify-center gap-1 text-right">
-                  <Badge>{l.formato === "liga" ? `Liga${l.idaVuelta ? " ida/vuelta" : ""}` : `Copa${l.idaVuelta ? " ida+vuelta" : ""}`}</Badge>
+                <span className="shrink-0 flex items-end justify-between gap-1 text-right">
+                  <Badge>{`${l.formato === "liga" ? "Liga" : "Copa"}${l.idaVuelta ? " ida y vuelta" : ""}`}</Badge>
+                  <IndicioEnlace />
                 </span>
               </div>
             </Card>

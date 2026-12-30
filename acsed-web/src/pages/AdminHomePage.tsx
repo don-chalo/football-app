@@ -2,7 +2,7 @@ import type { JSX } from "react";
 import { Link } from "react-router-dom";
 import { services } from "../api/services";
 import { useSession } from "../auth/Session";
-import { Badge, Card, Empty, ErrorMsg, Loading, Title } from "../components/ui";
+import { Badge, Card, Empty, ErrorMsg, IndicioEnlace, Loading, Title } from "../components/ui";
 import { usePolling } from "../hooks/usePolling";
 
 export function AdminHomePage(): JSX.Element {
@@ -20,7 +20,10 @@ export function AdminHomePage(): JSX.Element {
       </Title>
       <Link to="/admin/gestion">
         <Card>
-          <span className="font-bold min-h-11 flex items-center">Gestión (ligas, equipos, jugadores{esSistema ? ", usuarios" : ""})</span>
+          <div className="flex items-center justify-between min-h-11 gap-2">
+            <span className="font-bold min-h-11 flex items-center">Gestión (ligas, equipos, jugadores{esSistema ? ", usuarios" : ""})</span>
+            <IndicioEnlace />
+          </div>
         </Card>
       </Link>
       {visibles.length === 0 ? (
@@ -29,10 +32,12 @@ export function AdminHomePage(): JSX.Element {
         visibles.map((l) => (
           <Link key={l.id} to={`/admin/ligas/${l.id}`}>
             <Card>
-              {/* <span className="font-bold min-h-11 flex items-center">{l.nombre}</span> */}
-              <div className="flex items-center justify-between min-h-11">
+              <div className="flex items-center justify-between min-h-11 gap-2">
                 <span className="font-bold">{l.nombre}</span>
-                <Badge>{l.formato === "liga" ? `Liga${l.idaVuelta ? " ida/vuelta" : ""}` : `Copa${l.idaVuelta ? " ida+vuelta" : ""}`}</Badge>
+                <span className="shrink-0 flex items-end justify-between gap-1 text-right">
+                  <Badge>{l.formato === "liga" ? `Liga${l.idaVuelta ? " ida/vuelta" : ""}` : `Copa${l.idaVuelta ? " ida/vuelta" : ""}`}</Badge>
+                  <IndicioEnlace />
+                </span>
               </div>
             </Card>
           </Link>

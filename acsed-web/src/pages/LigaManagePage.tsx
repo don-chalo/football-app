@@ -1,7 +1,7 @@
 import type { JSX } from "react";
 import { Link, useParams } from "react-router-dom";
 import { services } from "../api/services";
-import { Badge, Card, Empty, ErrorMsg, Loading, Title } from "../components/ui";
+import { Badge, Card, Empty, ErrorMsg, IndicioEnlace, Loading, Title } from "../components/ui";
 import { useMapaEquipos } from "../hooks/useNombres";
 import { porFechaDesc } from "../hooks/orden";
 import { usePolling } from "../hooks/usePolling";
@@ -26,7 +26,10 @@ export function LigaManagePage(): JSX.Element {
       </Title>
       <Link to={`/admin/partidos/nuevo?ligaId=${id}`}>
         <Card>
-          <span className="font-bold text-cancha-700 min-h-11 flex items-center">+ Nuevo partido</span>
+          <div className="flex items-center justify-between min-h-11 gap-2">
+            <span className="font-bold text-cancha-700 min-h-11 flex items-center">+ Nuevo partido</span>
+            <IndicioEnlace />
+          </div>
         </Card>
       </Link>
       {partidos.data ? (

@@ -1,7 +1,7 @@
 import type { ButtonHTMLAttributes, InputHTMLAttributes, JSX, ReactNode } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { mensajeError } from "../api/client";
-import { CaretLeftIcon, Cross1Icon } from "@radix-ui/react-icons";
+import { CaretLeftIcon, ChevronRightIcon, Cross1Icon } from "@radix-ui/react-icons";
 
 export function Button(props: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "ghost" | "danger" }): JSX.Element {
   const { variant = "primary", className = "", ...rest } = props;
@@ -47,6 +47,21 @@ export function tonoPorEstado(estado: string): Tono {
   return "neutro";
 }
 
+export function etiquetaPorEstado(estado: string): string {
+  switch (estado) {
+    case "en_juego":
+      return "En juego";
+    case "programado":
+      return "Programado";
+    case "finalizado":
+      return "Finalizado";
+    case "suspendido":
+      return "Suspendido";
+    default:
+      return estado;
+  }
+}
+
 export function Badge({ children, tono = "neutro", pulso = false }: { children: ReactNode; tono?: Tono; pulso?: boolean }): JSX.Element {
   const estilos =
     tono === "cancha"
@@ -59,6 +74,11 @@ export function Badge({ children, tono = "neutro", pulso = false }: { children: 
   return (
     <span className={`inline-block text-xs px-2 py-1 rounded-full ${estilos}${pulso ? " animate-pulse" : ""}`}>{children}</span>
   );
+}
+
+/** Chevron visible siempre que indica que la tarjeta es un enlace. Solo usar dentro de un <Link>. */
+export function IndicioEnlace(): JSX.Element {
+  return <ChevronRightIcon aria-hidden="true" className="w-5 h-5 shrink-0 text-cancha-600" />;
 }
 
 export function Loading({ texto = "Cargando..." }: { texto?: string }): JSX.Element {

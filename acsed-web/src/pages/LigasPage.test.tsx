@@ -47,8 +47,13 @@ describe("directorio de ligas", () => {
 
     expect(await screen.findByText("Apertura")).toBeInTheDocument();
     expect(screen.getByText("Liga")).toBeInTheDocument();
-    expect(screen.getByText("Liga ida/vuelta")).toBeInTheDocument();
-    expect(screen.getByText("Copa ida+vuelta")).toBeInTheDocument();
+    expect(screen.getByText("Liga ida y vuelta")).toBeInTheDocument();
+    expect(screen.getByText("Copa ida y vuelta")).toBeInTheDocument();
+    expect(screen.queryByText("Liga ida/vuelta")).not.toBeInTheDocument();
+    expect(screen.queryByText("Copa ida+vuelta")).not.toBeInTheDocument();
+    // Indicio de enlace visible siempre en cada tarjeta
+    expect(screen.getAllByRole("link")).toHaveLength(4);
+    expect(document.querySelectorAll("a svg[aria-hidden='true']")).toHaveLength(4);
     expect(screen.getByText("Copa")).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Ligas y copas");
     expect(screen.queryByText("En juego ahora")).not.toBeInTheDocument();

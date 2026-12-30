@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { InicioPage } from "./InicioPage";
 import type { PartidoListado } from "../api/partidos";
+import { formatoHora } from "../utils/fecha";
 
 const base = {
   ligaId: "l1",
@@ -85,6 +86,33 @@ describe("InicioPage", () => {
     const enlaces = screen.getAllByRole("link");
     expect(enlaces.some((a) => a.getAttribute("href") === "/partidos/p1")).toBe(true);
     expect(enlaces.some((a) => a.getAttribute("href") === "/partidos/p2")).toBe(true);
+    vi.unstubAllGlobals();
+  });
+
+  it("próximos agrupados por día con insignias humanizadas e indicio de enlace", async () => {
+    vi.stubGlobal("fetch", mockFetch([
+      partido({ id: "p1", estado: "programado", fecha: "2026-04-02T15:00:00Z" }),
+      partido({ id: "p2", estado: "programado", fecha: "2026-04-01T15:00:00Z" }),
+      partido({ id: "p3", estado: "en_juego", inicioEn: new Date(Date.now() - 60_000).toISOString() }),
+    ]));
+    renderInicio();
+
+    expect(await screen.findByText("Próximos partidos")).toBeInTheDocument();
+    // Encabezados de día como h3, ordenados cronológicamente (1 de abril antes que 2)
+    const h3 = screen.getAllByRole("heading", { level: 3 });
+    expect(h3).toHaveLength(2);
+    expect(h3[0]).toHaveTextContent("1 de abril");
+    expect(h3[1]).toHaveTextContent("2 de abril");
+    // Insignias con textos legibles y consistentes, sin estado crudo
+    expect(screen.getAllByText("Programado")).toHaveLength(2);
+    expect(screen.getByText("En juego")).toBeInTheDocument();
+    expect(screen.queryByText("programado")).not.toBeInTheDocument();
+    expect(screen.queryByText("en_juego")).not.toBeInTheDocument();
+    // La fecha completa no se duplica: en próximos solo se ve la hora
+    expect(screen.queryByText(/2026-04-0[12]/)).not.toBeInTheDocument();
+    expect(screen.getAllByText(new RegExp(formatoHora("2026-04-01T15:00:00Z").replace(":", ":")))).toHaveLength(2);
+    // Indicio de enlace visible siempre en cada tarjeta enlazada
+    expect(document.querySelectorAll("a svg[aria-hidden='true']")).toHaveLength(3);
     vi.unstubAllGlobals();
   });
 
