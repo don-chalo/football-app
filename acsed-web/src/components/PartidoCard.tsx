@@ -12,10 +12,12 @@ interface PartidoRowProps {
   clasificadoId: string | null;
   marcador: { local: number; visita: number };
   mapaEquipos: Map<string, string>;
+  ligaNombre?: string;
 }
 
 export function PartidoCard(partido: PartidoRowProps) {
   const secundaria = [
+    partido.ligaNombre || null,
     partido.fase || null,
     partido.fecha.slice(0, 10) || null,
     partido.penalesLocal !== null && partido.penalesVisita !== null

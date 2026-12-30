@@ -5,7 +5,8 @@ import { RequireAdmin } from "./auth/guards";
 import { AdminHomePage } from "./pages/AdminHomePage";
 import { EstadisticasPage } from "./pages/EstadisticasPage";
 import { GestionPage } from "./pages/GestionPage";
-import { NotFound } from "./pages/HomePage";
+import { InicioPage } from "./pages/InicioPage";
+import { NotFound } from "./pages/NotFound";
 import { LigaDetailPage } from "./pages/LigaDetailPage";
 import { LigaManagePage } from "./pages/LigaManagePage";
 import { LigasPage } from "./pages/LigasPage";
@@ -171,7 +172,7 @@ export function App(): JSX.Element {
         <Barra />
         <main className="w-full max-w-4xl mx-auto p-3 pb-10 flex-1">
         <Routes>
-          <Route path="/" element={<LigasPage />} />
+          <Route path="/" element={<InicioPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/ligas" element={<LigasPage />} />
           <Route path="/ligas/:id" element={<Navigate to="partidos" replace />} />

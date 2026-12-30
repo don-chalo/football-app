@@ -1,94 +1,117 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, act } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LigasPage } from "./LigasPage";
-import type { PartidoListado } from "../api/partidos";
 
-const base = {
-  ligaId: "l1",
-  localId: "e1",
-  visitaId: "e2",
-  fase: "fecha 1",
-  idaDe: null,
-  penalesLocal: null,
-  penalesVisita: null,
-  clasificadoId: null,
-  inicioEn: null,
-  pausaDesde: null,
-  pausaAcumSeg: 0,
-  finEn: null,
-  createdBy: null,
-  createdAt: null,
-};
+const ligas = [
+  { id: "l1", nombre: "Apertura", formato: "liga", idaVuelta: false },
+  { id: "l2", nombre: "Clausura", formato: "liga", idaVuelta: true },
+  { id: "l3", nombre: "Copa Sur", formato: "copa", idaVuelta: true },
+  { id: "l4", nombre: "Copa Norte", formato: "copa", idaVuelta: false },
+];
 
-function partido(over: Partial<PartidoListado>): PartidoListado {
-  return {
-    ...base,
-    id: "p1",
-    fecha: "2026-03-01T15:00:00Z",
-    estado: "programado",
-    marcador: { local: 0, visita: 0 },
-    ...over,
-  } as PartidoListado;
-}
-
-function mockFetch(partidos: PartidoListado[]) {
-  return vi.fn(async (url: unknown): Promise<Response> => {
-    const u = String(url);
-    if (u.endsWith("/ligas")) {
-      return new Response(JSON.stringify([{ id: "l1", nombre: "Apertura", formato: "liga", idaVuelta: false }]), { status: 200 });
-    }
-    if (u.includes("/partidos?ligaId=l1")) {
-      return new Response(JSON.stringify(partidos), { status: 200 });
-    }
-    if (u.endsWith("/equipos")) {
-      return new Response(JSON.stringify([{ id: "e1", nombre: "Alfa" }, { id: "e2", nombre: "Beta" }]), { status: 200 });
-    }
-    return new Response("[]", { status: 200 });
+function mockFetch(handler?: (llamada: number) => Response) {
+  const fetchMock = vi.fn(async (_url: unknown): Promise<Response> => {
+    const n = fetchMock.mock.calls.length;
+    if (handler) return handler(n);
+    return new Response(JSON.stringify(ligas), { status: 200 });
   });
+  return fetchMock;
 }
 
-function renderHome() {
+function renderPage() {
   render(
-    <MemoryRouter initialEntries={["/"]}>
+    <MemoryRouter initialEntries={["/ligas"]}>
       <Routes>
-        <Route path="/" element={<LigasPage />} />
+        <Route path="/ligas" element={<LigasPage />} />
+        <Route path="/ligas/:id" element={<div>Detalle de liga</div>} />
       </Routes>
     </MemoryRouter>,
   );
 }
 
-describe("home en vivo", () => {
+describe("directorio de ligas", () => {
   beforeEach(() => {
     vi.unstubAllGlobals();
   });
 
-  it("muestra En juego ahora y Proximos sobre las ligas", async () => {
-    vi.stubGlobal("fetch", mockFetch([
-      partido({ id: "p1", estado: "en_juego", marcador: { local: 2, visita: 1 }, inicioEn: new Date(Date.now() - 63 * 60_000).toISOString() }),
-      partido({ id: "p2", estado: "programado", fecha: "2026-04-01T15:00:00Z" }),
-    ]));
-    renderHome();
+  afterEach(() => {
+    vi.useRealTimers();
+  });
 
-    expect(await screen.findByText("En juego ahora")).toBeInTheDocument();
-    expect(screen.getByText("Alfa 2 - 1 Beta")).toBeInTheDocument();
-    expect(screen.getByText("Próximos partidos")).toBeInTheDocument();
-    expect(screen.getByText("Alfa vs Beta")).toBeInTheDocument();
-    expect(screen.getByText("Ligas y copas")).toBeInTheDocument();
-    expect(screen.getByText("Apertura")).toBeInTheDocument();
+  it("muestra solo la lista de ligas y copas, con nombre y tipo de disputa", async () => {
+    const fetchMock = mockFetch();
+    vi.stubGlobal("fetch", fetchMock);
+    renderPage();
+
+    expect(await screen.findByText("Apertura")).toBeInTheDocument();
+    expect(screen.getByText("Liga")).toBeInTheDocument();
+    expect(screen.getByText("Liga ida/vuelta")).toBeInTheDocument();
+    expect(screen.getByText("Copa ida+vuelta")).toBeInTheDocument();
+    expect(screen.getByText("Copa")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Ligas y copas");
+    expect(screen.queryByText("En juego ahora")).not.toBeInTheDocument();
+    expect(screen.queryByText("Próximos partidos")).not.toBeInTheDocument();
+    // Sin pedir partidos ni equipos: solo el directorio.
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(String(fetchMock.mock.calls[0]?.[0])).toMatch(/\/ligas$/);
+    // Cada liga enlaza a su detalle.
+    expect(screen.getByText("Apertura").closest("a")).toHaveAttribute("href", "/ligas/l1");
     vi.unstubAllGlobals();
   });
 
-  it("omite secciones vacias", async () => {
-    vi.stubGlobal("fetch", mockFetch([
-      partido({ id: "p2", estado: "finalizado", marcador: { local: 1, visita: 1 } }),
-    ]));
-    renderHome();
+  it("sin ligas muestra el mensaje «Sin ligas todavía.»", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (): Promise<Response> => new Response("[]", { status: 200 })),
+    );
+    renderPage();
 
-    expect(await screen.findByText("Ligas y copas")).toBeInTheDocument();
-    expect(screen.queryByText("En juego ahora")).not.toBeInTheDocument();
-    expect(screen.queryByText("Próximos partidos")).not.toBeInTheDocument();
+    expect(await screen.findByText("Sin ligas todavía.")).toBeInTheDocument();
+    vi.unstubAllGlobals();
+  });
+
+  it("no actualiza la lista por sí misma al pasar el tiempo", async () => {
+    vi.useFakeTimers();
+    const fetchMock = mockFetch();
+    vi.stubGlobal("fetch", fetchMock);
+    renderPage();
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(screen.getByText("Apertura")).toBeInTheDocument();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(120_000);
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    vi.unstubAllGlobals();
+  });
+
+  it("error con reintento: vuelve a solicitar la lista y la muestra si carga", async () => {
+    const user = userEvent.setup();
+    const fetchMock = mockFetch((n) =>
+      n === 1
+        ? new Response("Error", { status: 500 })
+        : new Response(JSON.stringify(ligas), { status: 200 }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    renderPage();
+
+    await user.click(await screen.findByRole("button", { name: "Reintentar" }));
+    expect(await screen.findByText("Apertura")).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    vi.unstubAllGlobals();
+  });
+
+  it("al tocar una liga se abre su detalle", async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal("fetch", mockFetch());
+    renderPage();
+
+    await user.click(await screen.findByText("Apertura"));
+    expect(await screen.findByText("Detalle de liga")).toBeInTheDocument();
     vi.unstubAllGlobals();
   });
 });
@@ -96,23 +119,8 @@ describe("home en vivo", () => {
 describe("navegacion por teclado", () => {
   it("tab alcanza los links principales", async () => {
     const user = userEvent.setup();
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async (url: unknown): Promise<Response> => {
-        const u = String(url);
-        if (u.endsWith("/ligas")) {
-          return new Response(JSON.stringify([{ id: "l1", nombre: "Apertura", formato: "liga", idaVuelta: false }]), { status: 200 });
-        }
-        return new Response("[]", { status: 200 });
-      }),
-    );
-    render(
-      <MemoryRouter initialEntries={["/"]}>
-        <Routes>
-          <Route path="/" element={<LigasPage />} />
-        </Routes>
-      </MemoryRouter>,
-    );
+    vi.stubGlobal("fetch", mockFetch());
+    renderPage();
 
     expect(await screen.findByText("Apertura")).toBeInTheDocument();
     await user.tab();

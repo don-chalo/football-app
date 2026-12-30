@@ -25,10 +25,12 @@ export function Card({ children, className = "" }: { children: ReactNode; classN
   return <div className={`bg-white rounded-xl border border-cancha-950/10 p-4 ${className}`}>{children}</div>;
 }
 
-export function Title({ children  }: { children: ReactNode }): JSX.Element {
+export function Title({ children, conVolver = true }: { children: ReactNode; conVolver?: boolean }): JSX.Element {
   return (
     <div className="flex items-center gap-x-2">
-      <CaretLeftIcon className="w-10 h-10 text-cancha-600 cursor-pointer" onClick={() => { window.history.back(); }} />
+      {conVolver ? (
+        <CaretLeftIcon className="w-10 h-10 text-cancha-600 cursor-pointer" onClick={() => { window.history.back(); }} />
+      ) : null}
       <div className="flex items-center justify-between gap-x-2">
         {children}
       </div>

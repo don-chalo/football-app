@@ -74,13 +74,6 @@ function PartidosTab({ ligaId }: { ligaId: string }): JSX.Element {
     return (
       <div className="flex flex-col gap-2">
         <Empty texto="Sin partidos." />
-        {user ? (
-          <Link to={`/admin/ligas/${ligaId}`}>
-            <Card>
-              <span className="font-bold text-cancha-700 min-h-11 flex items-center">+ Nuevo partido</span>
-            </Card>
-          </Link>
-        ) : null}
       </div>
     );
   }
