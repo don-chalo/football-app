@@ -39,7 +39,7 @@ export class MongooseLigasRepo implements CrudRepo<Liga, LigaInput, LigaPatch> {
     return d ? mapLiga(d) : null;
   }
   async list(): Promise<Liga[]> {
-    return (await LigaModel.find().sort({ nombre: 1 }).lean()).map(mapLiga);
+    return (await LigaModel.find().sort({ createdAt: -1 }).lean()).map(mapLiga);
   }
   async create(data: LigaInput): Promise<Liga> {
     const d = await LigaModel.create({
